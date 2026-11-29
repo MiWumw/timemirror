@@ -3813,3 +3813,91 @@ body {
   color: #166534;
   cursor: pointer;
 }
+
+/* 📅 V2.5.0 时间流顶部本周计划常驻卡片 */
+.weekly-plan-card {
+  background: linear-gradient(135deg, #EEF2FF 0%, #F8FAFC 100%);
+  border: 1.5px solid #C7D2FE;
+  border-radius: var(--radius-lg);
+  padding: 11px 13px;
+  margin-bottom: 12px;
+  box-shadow: 0 3px 12px rgba(79, 70, 229, 0.07);
+}
+
+.weekly-plan-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.weekly-plan-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #312E81;
+  flex-wrap: wrap;
+}
+
+.weekly-range-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #4338CA;
+  background: #FFFFFF;
+  border: 1px solid #C7D2FE;
+  padding: 1px 7px;
+  border-radius: 99px;
+}
+
+.weekly-plan-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.weekly-collapse-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid #C7D2FE;
+  background: #FFFFFF;
+  color: #4338CA;
+  font-size: 0.85rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.weekly-plan-body {
+  margin-top: 8px;
+}
+
+.weekly-plan-card.collapsed .weekly-plan-body {
+  display: none;
+}
+
+.weekly-plan-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #C7D2FE;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 8px 10px;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-main);
+  resize: none;
+  overflow: hidden;
+  font-family: inherit;
+}
+
+.weekly-plan-textarea:focus {
+  outline: none;
+  border-color: #6366F1;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.14);
+}

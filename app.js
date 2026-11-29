@@ -765,6 +765,14 @@ function savePlans() {
   StorageAdapter.save('plans', state.plans);
 }
 
+function loadWeeklyPlans() {
+  return StorageAdapter.load('weekly_plans', {});
+}
+
+function saveWeeklyPlans() {
+  StorageAdapter.save('weekly_plans', state.weeklyPlans);
+}
+
 function loadWeights() {
   return StorageAdapter.load('weights', {});
 }
@@ -805,6 +813,7 @@ let state = {
   categories: loadCategories(),
   records: loadRecords(),
   plans: loadPlans(),
+  weeklyPlans: loadWeeklyPlans(),
   weights: loadWeights(),
   reflections: loadReflections(),
   habits: loadHabits(),
@@ -1575,8 +1584,125 @@ function changeDate(daysDelta) {
   updateUI();
 }
 
+function getWeekKeyAndLabel(dateStr) {
+  const [y, m, d] = (dateStr || getTodayString()).split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const dayOfWeek = dt.getDay(); // 0=周日, 1=周一...6=周六
+  const diffToMon = dayOfWeek === 0 ? -6 : (1 - dayOfWeek);
+  const mon = new Date(dt);
+  mon.setDate(dt.getDate() + diffToMon);
+  const sun = new Date(mon);
+  sun.setDate(mon.getDate() + 6);
+  const prevMon = new Date(mon);
+  prevMon.setDate(mon.getDate() - 7);
+
+  const fmtKey = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  const fmtShort = (x) => `${x.getMonth() + 1}/${x.getDate()}`;
+  return {
+    weekKey: fmtKey(mon),
+    prevWeekKey: fmtKey(prevMon),
+    rangeLabel: `${fmtShort(mon)} ~ ${fmtShort(sun)}`
+  };
+}
+
+let weeklyPlanSaveTimer = null;
+function bindWeeklyPlanControlsOnce() {
+  const input = document.getElementById('inputWeeklyPlan');
+  const tag = document.getElementById('weeklyPlanSaveTag');
+  if (input && !input.dataset.bound) {
+    input.dataset.bound = '1';
+    input.addEventListener('input', () => {
+      const { weekKey } = getWeekKeyAndLabel(state.currentDate);
+      state.weeklyPlans[weekKey] = input.value;
+      autoResizeTextarea(input);
+      if (tag) {
+        tag.textContent = '⏳ 保存中...';
+        tag.style.color = '#D97706';
+        tag.style.background = '#FEF3C7';
+      }
+      clearTimeout(weeklyPlanSaveTimer);
+      weeklyPlanSaveTimer = setTimeout(() => {
+        saveWeeklyPlans();
+        if (tag) {
+          tag.textContent = '🟢 实时已存';
+          tag.style.color = '#059669';
+          tag.style.background = '#D1FAE5';
+        }
+      }, 280);
+    });
+  }
+
+  const copyBtn = document.getElementById('btnCopyLastWeekPlan');
+  if (copyBtn && !copyBtn.dataset.bound) {
+    copyBtn.dataset.bound = '1';
+    copyBtn.addEventListener('click', () => {
+      const { weekKey, prevWeekKey } = getWeekKeyAndLabel(state.currentDate);
+      const prevText = (state.weeklyPlans[prevWeekKey] || '').trim();
+      if (!prevText) {
+        showToast('📭 上周暂无保存的周计划记录');
+        return;
+      }
+      const curText = (state.weeklyPlans[weekKey] || '').trim();
+      if (curText && !confirm('本周计划已有内容，确定用上周计划覆盖或追加吗？（确定=追加到末尾，取消=不改动）')) {
+        return;
+      }
+      const nextText = curText ? `${curText}\n${prevText}` : prevText;
+      state.weeklyPlans[weekKey] = nextText;
+      saveWeeklyPlans();
+      if (input) {
+        input.value = nextText;
+        autoResizeTextarea(input);
+      }
+      showToast('📥 已载入上周计划！');
+    });
+  }
+
+  const collapseBtn = document.getElementById('btnToggleWeeklyPlanCollapse');
+  const card = document.getElementById('weeklyPlanCard');
+  if (collapseBtn && card && !collapseBtn.dataset.bound) {
+    collapseBtn.dataset.bound = '1';
+    const isCollapsed = localStorage.getItem('tm_weekly_plan_collapsed') === '1';
+    card.classList.toggle('collapsed', isCollapsed);
+    collapseBtn.textContent = isCollapsed ? '▸' : '▾';
+
+    collapseBtn.addEventListener('click', () => {
+      const next = !card.classList.contains('collapsed');
+      card.classList.toggle('collapsed', next);
+      collapseBtn.textContent = next ? '▸' : '▾';
+      localStorage.setItem('tm_weekly_plan_collapsed', next ? '1' : '0');
+    });
+  }
+}
+
+function renderWeeklyPlanCard() {
+  bindWeeklyPlanControlsOnce();
+  const badge = document.getElementById('weeklyPlanWeekBadge');
+  const input = document.getElementById('inputWeeklyPlan');
+  const copyBtn = document.getElementById('btnCopyLastWeekPlan');
+  if (!input) return;
+
+  const { weekKey, prevWeekKey, rangeLabel } = getWeekKeyAndLabel(state.currentDate);
+  if (badge) badge.textContent = rangeLabel;
+
+  const val = state.weeklyPlans[weekKey] || '';
+  if (document.activeElement !== input && input.value !== val) {
+    input.value = val;
+  }
+  autoResizeTextarea(input);
+
+  if (copyBtn) {
+    const hasPrev = !!(state.weeklyPlans[prevWeekKey] || '').trim();
+    copyBtn.style.display = hasPrev ? 'inline-flex' : 'none';
+  }
+}
+
 function updateUI() {
   updateDateHeader();
+  try {
+    renderWeeklyPlanCard();
+  } catch (e) {
+    console.warn('renderWeeklyPlanCard error:', e);
+  }
   try {
     renderYesterdayGapAlert();
   } catch (e) {
@@ -5754,6 +5880,7 @@ function exportData() {
     categories: state.categories,
     records: state.records,
     plans: state.plans,
+    weeklyPlans: state.weeklyPlans,
     weights: state.weights,
     reflections: state.reflections,
     habits: state.habits,
@@ -5777,6 +5904,7 @@ function importData(e) {
       const data = JSON.parse(event.target.result);
       if (data.records) state.records = data.records;
       if (data.plans) state.plans = data.plans;
+      if (data.weeklyPlans) state.weeklyPlans = data.weeklyPlans;
       if (data.weights) state.weights = data.weights;
       if (data.reflections) state.reflections = data.reflections;
       if (data.categories) state.categories = data.categories;
@@ -5784,6 +5912,7 @@ function importData(e) {
       if (data.bodyState) state.bodyState = data.bodyState;
       saveRecords();
       savePlans();
+      saveWeeklyPlans();
       saveWeights();
       saveReflections();
       saveHabits();
@@ -6558,6 +6687,7 @@ const StateMerger = {
       categories: this.mergeCategories(localState.categories, cloudState.categories),
       records: this.mergeRecords(localState.records, cloudState.records),
       plans: this.mergeTexts(localState.plans, cloudState.plans),
+      weeklyPlans: this.mergeTexts(localState.weeklyPlans, cloudState.weeklyPlans),
       reflections: this.mergeTexts(localState.reflections, cloudState.reflections),
       habits: this.mergeHabits(localState.habits, cloudState.habits),
       weights: this.mergeWeights(localState.weights, cloudState.weights),
@@ -6605,6 +6735,7 @@ const CloudSyncAdapter = {
           categories: StorageAdapter.load('categories', DEFAULT_CATEGORIES),
           records: StorageAdapter.load('records', {}),
           plans: StorageAdapter.load('plans', {}),
+          weeklyPlans: StorageAdapter.load('weekly_plans', {}),
           reflections: StorageAdapter.load('reflections', {}),
           habits: StorageAdapter.load('habits', {}),
           weights: StorageAdapter.load('weights', {}),
@@ -6634,6 +6765,7 @@ const CloudSyncAdapter = {
         }
         if (merged.records) { StorageAdapter.save('records', merged.records); state.records = merged.records; }
         if (merged.plans) { StorageAdapter.save('plans', merged.plans); state.plans = merged.plans; }
+        if (merged.weeklyPlans) { StorageAdapter.save('weekly_plans', merged.weeklyPlans); state.weeklyPlans = merged.weeklyPlans; }
         if (merged.reflections) { StorageAdapter.save('reflections', merged.reflections); state.reflections = merged.reflections; }
         if (merged.habits) { StorageAdapter.save('habits', merged.habits); state.habits = merged.habits; }
         if (merged.weights) { StorageAdapter.save('weights', merged.weights); state.weights = merged.weights; }
@@ -6715,12 +6847,15 @@ const CloudSyncAdapter = {
       categories: StorageAdapter.load('categories', DEFAULT_CATEGORIES),
       records: StorageAdapter.load('records', {}),
       plans: StorageAdapter.load('plans', {}),
+      weeklyPlans: StorageAdapter.load('weekly_plans', {}),
       reflections: StorageAdapter.load('reflections', {}),
       habits: StorageAdapter.load('habits', {}),
       weights: StorageAdapter.load('weights', {}),
       bodyState: StorageAdapter.load('body_state', {}),
       winnerTrials: WinnerTrialManager.getData(),
-      habitsConfig: HabitManager.getConfig()
+      habitsConfig: HabitManager.getConfig(),
+      learningCursors: LearningCursorManager.getData(),
+      lifeProgress: LifeProgressManager.getData()
     };
 
     // 推送前与云端并集 (带 4 秒超时熔断保护，防止 VPN 慢速代理下双重串行等待导致卡顿半分钟)
@@ -6740,6 +6875,7 @@ const CloudSyncAdapter = {
           }
           if (localState.records) { StorageAdapter.save('records', localState.records); state.records = localState.records; }
           if (localState.plans) { StorageAdapter.save('plans', localState.plans); state.plans = localState.plans; }
+          if (localState.weeklyPlans) { StorageAdapter.save('weekly_plans', localState.weeklyPlans); state.weeklyPlans = localState.weeklyPlans; }
           if (localState.reflections) { StorageAdapter.save('reflections', localState.reflections); state.reflections = localState.reflections; }
           if (localState.habits) { StorageAdapter.save('habits', localState.habits); state.habits = localState.habits; }
           if (localState.weights) { StorageAdapter.save('weights', localState.weights); state.weights = localState.weights; }

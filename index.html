@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.4.1">
+  <link rel="stylesheet" href="style.css?v=2.5.0">
   <!-- Chart.js for smooth interactive data visualisations (Offline bundled) -->
   <script src="chart.umd.min.js"></script>
 </head>
@@ -24,7 +24,7 @@
       <div class="header-top">
         <div class="brand-title">
           <span>🪞 时镜</span>
-          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.4.1</span>
+          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.5.0</span>
         </div>
         <div class="date-navigator">
           <button id="prevDateBtn" class="date-nav-btn" title="前一天">◀</button>
@@ -37,6 +37,24 @@
 
     <!-- TAB 1: 时间流 (Timeline) -->
     <main id="tab-timeline" class="tab-pane tab-content">
+      <!-- 📅 本周计划（仅换周刷新，不随换天清空，绝不写入任何私密默认值） -->
+      <div class="weekly-plan-card" id="weeklyPlanCard">
+        <div class="weekly-plan-head">
+          <div class="weekly-plan-title-wrap">
+            <span>📅 本周计划</span>
+            <span id="weeklyPlanWeekBadge" class="weekly-range-badge">本周</span>
+            <span id="weeklyPlanSaveTag" class="auto-save-tag">🟢 实时已存</span>
+          </div>
+          <div class="weekly-plan-actions">
+            <button type="button" id="btnCopyLastWeekPlan" class="zhixing-tool-btn" title="查看或沿用上周计划">📥 沿用上周</button>
+            <button type="button" id="btnToggleWeeklyPlanCollapse" class="weekly-collapse-btn" title="展开/收起">▾</button>
+          </div>
+        </div>
+        <div id="weeklyPlanBody" class="weekly-plan-body">
+          <textarea id="inputWeeklyPlan" class="weekly-plan-textarea" rows="2" placeholder="写下本周重点方向与要务（仅存本地与私有云端，整周常驻可见，仅在换周周一自动开启新一期空白计划）..."></textarea>
+        </div>
+      </div>
+
       <!-- 24-Hour Continuous Spectrum Bar & Quick Summary (Only in Timeline Tab) -->
       <div class="timeline-summary-card">
         <div class="spectrum-wrapper">
@@ -676,8 +694,8 @@
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: #F1F5F9; padding: 10px 12px; border-radius: var(--radius-md);">
           <div>
-            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.4.1 (立业抽屉视觉对齐精修版)</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261129 · 移除双层左蓝条，精简修学分科头部，统一代码动画与修学课程卡片对齐观感</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.5.0 (时间流本周计划常驻版)</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261129 · 时间流顶部新增「📅 本周计划」卡片（按自然周隔离存储，换周才刷新，支持折叠与沿用上周）</div>
           </div>
           <button id="btnOpenChangelog" class="gap-add-btn" style="padding: 6px 14px;">
             查看更新日志
@@ -907,12 +925,26 @@
         </div>
 
             <div class="changelog-timeline">
-    <!-- v2.4.1 Current -->
+    <!-- v2.5.0 Current -->
     <div class="changelog-card current">
       <div class="changelog-header">
         <div class="changelog-version">
+          <span>v2.5.0</span>
+          <span class="brand-badge" style="font-size: 0.65rem;">时间流「本周计划」常驻版</span>
+        </div>
+        <span class="changelog-date">2026-11-29</span>
+      </div>
+      <ul class="changelog-list">
+        <li><b>📅 时间流顶部新增「本周计划」卡片</b>：按自然周（周一至周日）独立存储，整周每天打开都能看见本周核心方向，<b>只有换周进入下周一时才会开启新一期空白计划</b>，不会像每日计划那样每天清空；支持一键折叠收起、一键沿用上周计划，以及私有云盘加密/漫游同步。</li>
+      </ul>
+    </div>
+
+    <!-- v2.4.1 Previous -->
+    <div class="changelog-card">
+      <div class="changelog-header">
+        <div class="changelog-version">
           <span>v2.4.1</span>
-          <span class="brand-badge" style="font-size: 0.65rem;">立业抽屉视觉对齐精修版</span>
+          <span class="future-badge" style="background: #E2E8F0; color: #64748B;">历史版本</span>
         </div>
         <span class="changelog-date">2026-11-29</span>
       </div>
@@ -1621,6 +1653,6 @@
 
   </div>
 
-  <script src="app.js?v=2.4.1"></script>
+  <script src="app.js?v=2.5.0"></script>
 </body>
 </html>
