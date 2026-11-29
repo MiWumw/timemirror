@@ -1,10 +1,10 @@
 // Service Worker for TimeMirror - Network First Strategy
-const CACHE_NAME = 'timemirror-v192-subcat-icon-inherit-picker';
+const CACHE_NAME = 'timemirror-v200-life-progress-northstar-pools';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=1.9.2',
-  './app.js?v=1.9.2',
+  './style.css?v=2.0.0',
+  './app.js?v=2.0.0',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

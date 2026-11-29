@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=1.9.2">
+  <link rel="stylesheet" href="style.css?v=2.0.0">
   <!-- Chart.js for smooth interactive data visualisations (Offline bundled) -->
   <script src="chart.umd.min.js"></script>
 </head>
@@ -24,7 +24,7 @@
       <div class="header-top">
         <div class="brand-title">
           <span>🪞 时镜</span>
-          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v1.9.2</span>
+          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.0.0</span>
         </div>
         <div class="date-navigator">
           <button id="prevDateBtn" class="date-nav-btn" title="前一天">◀</button>
@@ -341,27 +341,6 @@
         <div id="winner-trials-container"></div>
       </div>
 
-      <!-- 📚 修学进度游标看板 (入口 B：四阶段独立追踪 · 支持归档与随时 +1 步进) -->
-      <div class="zhixing-card" id="learningCursorsCard" style="border-left: 3px solid #3B82F6;">
-        <div class="zhixing-card-header">
-          <div class="zhixing-title">
-            <span>📚 修学进度游标</span>
-            <span id="learningCursorsBadge" class="auto-save-tag" style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;">四阶段独立追踪</span>
-          </div>
-          <div class="zhixing-actions">
-            <button type="button" id="btnToggleAddCourse" class="zhixing-tool-btn" style="color: var(--primary); font-weight: 700;">+ 新增课程</button>
-            <button type="button" id="btnToggleArchivedCourses" class="zhixing-tool-btn" title="查看已学完归档的课程">📦 归档库</button>
-          </div>
-        </div>
-        <div class="zhixing-desc">
-          新课看视频、旧课整笔记、碎片刷词卡，各阶段独立设总数与单位；点击「+ 新增」或卡片 ✏️ 可自由增删改与归档
-        </div>
-        <!-- 活跃课程游标列表 -->
-        <div id="learningCursorsContainer"></div>
-        <!-- 已归档课程折叠容器 -->
-        <div id="archivedCoursesContainer" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #CBD5E1;"></div>
-      </div>
-
       <!-- 第三段：复盘反思 · 诚意慎独 (移除误触清空，加入防丢历史快照) -->
       <div class="zhixing-card">
         <div class="zhixing-card-header">
@@ -396,8 +375,30 @@
       </div>
     </section>
 
-    <!-- TAB 3: 趋势洞察 (Trends) -->
+    <!-- TAB 3: 趋势洞察 (Trends & V2.0.0 全景阶段图谱) -->
     <section id="tab-trends" class="tab-pane tab-content" style="display: none;">
+      <!-- 🌟 V2.0.0 全景阶段图谱 (L0 遇到猫咪 + L1 三大支柱 + 可编辑蓄水池) -->
+      <div id="lifeProgressRootContainer"></div>
+
+      <!-- 📚 修学进度游标看板 (已整合迁入趋势洞察 · 立业维度) -->
+      <div class="zhixing-card" id="learningCursorsCard" style="border-left: 3px solid #3B82F6;">
+        <div class="zhixing-card-header">
+          <div class="zhixing-title">
+            <span>📚 修学进度游标（立业分科）</span>
+            <span id="learningCursorsBadge" class="auto-save-tag" style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;">四阶段独立追踪</span>
+          </div>
+          <div class="zhixing-actions">
+            <button type="button" id="btnToggleAddCourse" class="zhixing-tool-btn" style="color: var(--primary); font-weight: 700;">+ 新增课程</button>
+            <button type="button" id="btnToggleArchivedCourses" class="zhixing-tool-btn" title="查看已学完归档的课程">📦 归档库</button>
+          </div>
+        </div>
+        <div class="zhixing-desc">
+          新课看视频、旧课整笔记、碎片刷词卡，各阶段独立设总数与单位；点击「+ 新增」或卡片 ✏️ 可自由增删改与归档
+        </div>
+        <div id="learningCursorsContainer"></div>
+        <div id="archivedCoursesContainer" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #CBD5E1;"></div>
+      </div>
+
       <div class="review-card">
         <div class="review-card-title">
           <span>📈 近7天【刷手机摸鱼】vs【专注投入】</span>
@@ -731,12 +732,29 @@
         </div>
 
             <div class="changelog-timeline">
-    <!-- v1.9.2 Current -->
+    <!-- v2.0.0 Current -->
     <div class="changelog-card current">
       <div class="changelog-header">
         <div class="changelog-version">
+          <span>v2.0.0</span>
+          <span class="brand-badge" style="font-size: 0.65rem;">里程碑大版本 · 全景阶段图谱 & 通用蓄水池 & 双向云同步版</span>
+        </div>
+        <span class="changelog-date">2026-11-29</span>
+      </div>
+      <ul class="changelog-list">
+        <li><b>🌟 全景阶段进度图谱（落位「趋势洞察」页）</b>：L0 顶层灯塔 <code>🐱 遇到猫咪</code> 实时加权汇总 <b>立身(40%) · 立业(40%) · 立命(20%)</b> 三大支柱进度，并把「📚 修学进度游标」迁移整合至立业支柱，一屏俯瞰全局正反馈！</li>
+        <li><b>🎛️ 统一阶段蓄水池（全自由增·删·改·晋级·休眠点亮）</b>：中医调理、心理冥想、体态修正、外表护肤、代码动画、哲学道家全纳入蓄水池管理，每项均可自由改阶段名、改目标天数/单位、晋级下一阶段或隐藏/点亮休眠项目，且全量双向同步云盘！</li>
+        <li><b>🔗 通用「入口 A」关键词智能联动</b>：记录时间块时，根据您为蓄水池设置的关联词（如冥想、洗漱、体态、代码动画），自动弹出轻按 +1 联动条，一鱼两吃！</li>
+        <li><b>🏆 胜者丰碑同名奖杯叠加 & 双 Bug 修复</b>：同名 6 胜项目自动叠加 <code>🏆 ×N</code> 奖杯；彻底修复鼻腔通气与脊柱体态在云同步后消失的字段映射 Bug，以及修复日志汇总游标总数未实时读取最新配置的问题！</li>
+      </ul>
+    </div>
+
+    <!-- v1.9.2 Previous -->
+    <div class="changelog-card">
+      <div class="changelog-header">
+        <div class="changelog-version">
           <span>v1.9.2</span>
-          <span class="brand-badge" style="font-size: 0.65rem;">当前使用中 · 二级图标自动继承母类 & 点击图标秒换版</span>
+          <span class="future-badge" style="background: #E2E8F0; color: #64748B;">历史版本</span>
         </div>
         <span class="changelog-date">2026-11-26</span>
       </div>
@@ -1248,6 +1266,74 @@
       </div>
     </div>
 
+    <!-- Life Pool Edit / Create Drawer Modal (全景阶段蓄水池全自由度增删改晋级弹窗) -->
+    <div id="lifePoolEditModal" class="modal-overlay">
+      <div class="bottom-sheet" style="max-height: 90vh;">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <span id="lifePoolModalTitle" class="sheet-title">🌟 编辑阶段蓄水池</span>
+          <button id="lifePoolModalCloseBtn" class="sheet-close-btn">✕</button>
+        </div>
+        <div style="padding-bottom: 24px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="display: flex; gap: 8px;">
+            <select id="editPoolPillar" class="text-input" style="flex: 1; font-weight: 700;">
+              <option value="body">🧘 立身支柱</option>
+              <option value="career">💼 立业支柱</option>
+              <option value="mind">🌌 立命支柱</option>
+            </select>
+            <select id="editPoolStatus" class="text-input" style="flex: 1; font-weight: 700;">
+              <option value="active">🟢 进行中</option>
+              <option value="paused">⏸️ 暂缓</option>
+              <option value="dormant">🔒 休眠隐藏</option>
+            </select>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="editPoolIcon" class="text-input" style="width: 56px; text-align: center; font-size: 1.3rem; padding: 6px;" value="🌟" maxlength="2">
+            <input type="text" id="editPoolName" class="text-input" style="flex: 1; font-weight: 700;" placeholder="模块名称 (如：中医调理、代码动画)">
+          </div>
+          <div>
+            <label style="font-size: 0.74rem; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">当前所处阶段名称（可随时修改或点晋级）：</label>
+            <input type="text" id="editPoolStageName" class="text-input" placeholder="如：阶段二 · 生脉饮加减">
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <div style="flex: 1;">
+              <label style="font-size: 0.72rem; color: var(--text-muted); display: block; margin-bottom: 3px;">当前进度</label>
+              <input type="number" id="editPoolCur" class="text-input" min="0" value="0">
+            </div>
+            <span style="margin-top: 18px; color: var(--text-light);">/</span>
+            <div style="flex: 1;">
+              <label style="font-size: 0.72rem; color: var(--text-muted); display: block; margin-bottom: 3px;">目标总数（随时改）</label>
+              <input type="number" id="editPoolTotal" class="text-input" min="1" value="15">
+            </div>
+            <div style="width: 72px;">
+              <label style="font-size: 0.72rem; color: var(--text-muted); display: block; margin-bottom: 3px;">单位</label>
+              <input type="text" id="editPoolUnit" class="text-input" maxlength="4" value="天" placeholder="天/篇">
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 0.74rem; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">🔗 关联时间块活动词（触发入口 A，逗号分隔，留空不触发）：</label>
+            <input type="text" id="editPoolKeywords" class="text-input" placeholder="如：冥想 或 深度工作,代码动画">
+          </div>
+          <div>
+            <label style="font-size: 0.74rem; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">节点说明 / 验收备注（选填）：</label>
+            <input type="text" id="editPoolNote" class="text-input" placeholder="如：5/10/15天节点盘点，满30天复拍对比照">
+          </div>
+          <div id="lifePoolAdvanceRow" style="display: none; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; padding: 10px; justify-content: space-between; align-items: center; gap: 8px;">
+            <span style="font-size: 0.76rem; color: #92400E; font-weight: 700;">当前阶段达标？一键清空天数开启新阶段：</span>
+            <button type="button" id="btnAdvancePoolStage" class="zhixing-tool-btn" style="background: #F59E0B; color: #fff; border-color: #F59E0B; padding: 6px 12px;">🏆 晋级下阶段</button>
+          </div>
+          <div style="display: flex; gap: 10px; margin-top: 6px;">
+            <button type="button" id="btnDeletePoolInModal" class="btn-danger-outline" style="display: none; padding: 11px 14px; border: 1.5px solid #EF4444; color: #EF4444; background: #FEF2F2; border-radius: var(--radius-md); font-weight: 700; cursor: pointer; font-size: 0.85rem;">
+              🗑️ 删除
+            </button>
+            <button type="button" id="btnSavePoolInModal" class="btn-primary" style="flex: 2; margin-top: 0;">
+              ✓ 保存阶段配置
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="cloudBridgeModal" class="modal-overlay">
       <div class="bottom-sheet">
         <div class="sheet-handle"></div>
@@ -1277,6 +1363,6 @@
 
   </div>
 
-  <script src="app.js?v=1.9.2"></script>
+  <script src="app.js?v=2.0.0"></script>
 </body>
 </html>

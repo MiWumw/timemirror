@@ -6,6 +6,13 @@
 
 ---
 
+## [2026-11-29 15:32] 任务：v2.0.0 全景阶段图谱 & 通用蓄水池 & 双 Bug 修复里程碑上线
+- **决策来源**：用户拍板 V2.0.0 全景阶段图谱定稿方案（脱敏 `🐱 遇到猫咪`、蓄水池自由增删改晋级、修学游标迁至趋势洞察、通用入口 A 关联词、丰碑叠加 `×N`、修复 bodyState 同步丢失与游标总数快照问题）
+- **改动文件**：`app.js`、`index.html`、`style.css`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`（同步升至 `v2.0.0`）。
+- **验证结果**：`node -c app.js` 与 HTML 弹窗父级校验均 100% 通过，已推送至 GitHub `main`。
+
+---
+
 ## [2026-11-26 19:16] 任务：v1.9.2 二级图标自动继承母类 & 点击图标秒换版落地
 - **决策来源**：用户反馈新建二级时间块图标选起来麻烦且已有二级块无法修改图标，希望自动继承一级图标并支持点击图标直接修改
 - **改动文件**：`app.js`（`loadCategories` 自动同步、`updateCategoryColorModeUI` 自动继承填充、图标点击展开 Emoji 快捷条及母类联动同步）、`style.css`、`index.html`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`（同步升至 `v1.9.2`）。

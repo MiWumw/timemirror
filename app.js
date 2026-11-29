@@ -355,6 +355,163 @@ const LearningCursorManager = {
   }
 };
 
+// ==========================================
+// 🌟 V2.0.0 全景阶段蓄水池管理器 (LifeProgressManager)
+// ==========================================
+const DEFAULT_LIFE_PROGRESS = {
+  version: 1,
+  northStarName: '🐱 遇到猫咪',
+  pillars: [
+    { id: 'body', name: '立身', icon: '🧘', desc: '身体健康 · 外在好看 · 情绪稳定', weight: 40, color: '#10B981' },
+    { id: 'career', name: '立业', icon: '💼', desc: '现实底气 · 师承根基', weight: 40, color: '#3B82F6' },
+    { id: 'mind', name: '立命', icon: '🌌', desc: '精神通透 · 心性自由', weight: 20, color: '#8B5CF6' }
+  ],
+  pools: [
+    { id: 'pool_tcm', pillarId: 'body', name: '中医调理', icon: '🌿', stageName: '阶段二 · 生脉饮加减', cur: 7, total: 15, unit: '天', status: 'active', keywords: '', note: '5/10/15天节点动态盘点', updatedAt: '2026-11-29T08:00:00Z' },
+    { id: 'pool_meditation', pillarId: 'body', name: '心理冥想', icon: '🧘', stageName: '阶段一 ·《李冉在冥想》', cur: 2, total: 54, unit: '天', status: 'active', keywords: '冥想', note: '每晚睡前听1集导引', updatedAt: '2026-11-29T08:00:00Z' },
+    { id: 'pool_posture', pillarId: 'body', name: '体态修正', icon: '📐', stageName: '阶段一 · 三靶点与双呼吸', cur: 3, total: 30, unit: '天', status: 'active', keywords: '体态,运动,健康,八段锦', note: '满30天复拍对比照', updatedAt: '2026-11-29T08:00:00Z' },
+    { id: 'pool_skincare', pillarId: 'body', name: '外表护肤', icon: '✨', stageName: '阶段一 · 建立耐受与补水', cur: 3, total: 30, unit: '天', status: 'active', keywords: '洗漱,护肤', note: '晨水乳 + 晚双轨交替', updatedAt: '2026-11-29T08:00:00Z' },
+    { id: 'pool_clothing', pillarId: 'body', name: '穿衣打扮', icon: '👔', stageName: 'Lv.0 休眠储备', cur: 0, total: 10, unit: '套', status: 'dormant', keywords: '穿衣,购物', note: '待体态护肤跑顺后点亮', updatedAt: '2026-11-29T08:00:00Z' },
+    { id: 'pool_speech', pillarId: 'body', name: '谈吐气质', icon: '🎙️', stageName: 'Lv.0 休眠储备', cur: 0, total: 21, unit: '天', status: 'dormant', keywords: '谈吐,口才', note: '待点亮', updatedAt: '2026-11-29T08:00:00Z' },
+    { id: 'pool_codeanim', pillarId: 'career', name: '代码动画工作流', icon: '🎬', stageName: '阶段一 · 稳定量产', cur: 0, total: 12, unit: '篇', status: 'active', keywords: '深度工作,代码动画', note: '打磨脚本-代码-渲染流水线', updatedAt: '2026-11-29T08:00:00Z' },
+    { id: 'pool_philosophy', pillarId: 'mind', name: '哲学与道家修学', icon: '☯️', stageName: '当前主攻：《易经》', cur: 1, total: 10, unit: '节点', status: 'active', keywords: '哲学,易经,道德经,庄子', note: '易经➔道德经➔庄子➔坛经', updatedAt: '2026-11-29T08:00:00Z' }
+  ],
+  dailyLogs: {}
+};
+
+const LifeProgressManager = {
+  getData() {
+    let data = StorageAdapter.load('life_progress', null);
+    if (!data || !Array.isArray(data.pools) || !Array.isArray(data.pillars)) {
+      data = JSON.parse(JSON.stringify(DEFAULT_LIFE_PROGRESS));
+      this.saveData(data);
+    }
+    if (!data.dailyLogs) data.dailyLogs = {};
+    if (!data.northStarName) data.northStarName = '🐱 遇到猫咪';
+    return data;
+  },
+  saveData(data) {
+    StorageAdapter.save('life_progress', data);
+  },
+  saveOrUpdatePool(poolObj) {
+    const data = this.getData();
+    const nowIso = new Date().toISOString();
+    const norm = {
+      ...poolObj,
+      cur: Math.max(0, Number(poolObj.cur) || 0),
+      total: Math.max(1, Number(poolObj.total) || 1),
+      unit: (poolObj.unit || '天').trim(),
+      status: poolObj.status || 'active',
+      keywords: (poolObj.keywords || '').trim(),
+      note: (poolObj.note || '').trim(),
+      updatedAt: nowIso
+    };
+    const idx = data.pools.findIndex(p => p.id === norm.id);
+    if (idx !== -1) {
+      data.pools[idx] = norm;
+    } else {
+      data.pools.push(norm);
+    }
+    this.saveData(data);
+    return norm;
+  },
+  deletePool(poolId) {
+    const data = this.getData();
+    data.pools = data.pools.filter(p => p.id !== poolId);
+    this.saveData(data);
+  },
+  advancePool(poolId, valueOrDelta, isAbsolute = false, dateStr = null) {
+    const data = this.getData();
+    const p = data.pools.find(item => item.id === poolId);
+    if (!p) return null;
+    const prevVal = Number(p.cur || 0);
+    let nextVal = isAbsolute ? Number(valueOrDelta) : (prevVal + Number(valueOrDelta));
+    if (isNaN(nextVal)) nextVal = prevVal;
+    nextVal = Math.max(0, Math.min(p.total || 9999, nextVal));
+
+    p.cur = nextVal;
+    if (p.status === 'dormant' && nextVal > 0) p.status = 'active';
+    p.updatedAt = new Date().toISOString();
+
+    const dKey = dateStr || (state ? state.currentDate : getTodayString());
+    const delta = nextVal - prevVal;
+    if (delta !== 0) {
+      if (!data.dailyLogs[dKey]) data.dailyLogs[dKey] = [];
+      data.dailyLogs[dKey].push({
+        poolId: p.id,
+        poolName: p.name,
+        stageName: p.stageName,
+        fromVal: prevVal,
+        toVal: nextVal,
+        delta: delta,
+        total: p.total,
+        unit: p.unit || '天',
+        timestamp: new Date().toISOString()
+      });
+    }
+    this.saveData(data);
+    return { pool: p, prevVal, nextVal, delta };
+  },
+  getTodayDelta(dateStr, poolId) {
+    const logs = (this.getData().dailyLogs || {})[dateStr] || [];
+    return logs.filter(l => l.poolId === poolId).reduce((acc, l) => acc + (l.delta || 0), 0);
+  },
+  findMatchingPoolsForCategory(catName, parentName = '') {
+    const combined = `${catName || ''} ${parentName || ''}`.toLowerCase();
+    return this.getData().pools.filter(p => {
+      if (p.status === 'dormant' || !p.keywords) return false;
+      const kws = p.keywords.split(/[,，、\s]+/).map(k => k.trim().toLowerCase()).filter(Boolean);
+      return kws.some(kw => combined.includes(kw));
+    });
+  },
+  computeProgressSummary() {
+    const data = this.getData();
+    const activeCourses = LearningCursorManager.getActiveCourses();
+    let learningAvg = 0;
+    if (activeCourses.length > 0) {
+      const cRatios = activeCourses.map(c => {
+        const enabledSt = LEARNING_STAGES.filter(st => c.stages[st.key]?.enabled !== false);
+        if (enabledSt.length === 0) return 0;
+        const stSum = enabledSt.reduce((acc, st) => {
+          const s = c.stages[st.key];
+          return acc + Math.min(1, (Number(s.cur) || 0) / Math.max(1, Number(s.total) || 1));
+        }, 0);
+        return stSum / enabledSt.length;
+      });
+      learningAvg = cRatios.reduce((a, b) => a + b, 0) / cRatios.length;
+    }
+
+    const pillarResults = {};
+    let totalWeighted = 0;
+    let totalWeight = 0;
+
+    data.pillars.forEach(pil => {
+      const visiblePools = data.pools.filter(p => p.pillarId === pil.id && p.status !== 'dormant');
+      const ratios = visiblePools.map(p => Math.min(1, (Number(p.cur) || 0) / Math.max(1, Number(p.total) || 1)));
+      if (pil.id === 'career' && activeCourses.length > 0) {
+        ratios.push(learningAvg);
+      }
+      const pct = ratios.length > 0 ? (ratios.reduce((a, b) => a + b, 0) / ratios.length) * 100 : 0;
+      pillarResults[pil.id] = {
+        ...pil,
+        pct: Math.round(pct * 10) / 10,
+        activeCount: visiblePools.length
+      };
+      const w = Number(pil.weight) || 0;
+      totalWeighted += pct * w;
+      totalWeight += w;
+    });
+
+    const northStarPct = totalWeight > 0 ? Math.round((totalWeighted / totalWeight) * 10) / 10 : 0;
+    return {
+      northStarName: data.northStarName || '🐱 遇到猫咪',
+      northStarPct,
+      pillars: pillarResults,
+      learningPct: Math.round(learningAvg * 1000) / 10
+    };
+  }
+};
+
 const HabitManager = {
   getConfig() {
     let cfg = StorageAdapter.load('habits_config', null);
@@ -470,7 +627,7 @@ const WinnerTrialManager = {
     if (navigator.vibrate) navigator.vibrate(30);
     renderWinnerTrials();
   },
-  // 满级毕业归档至【胜者丰碑】
+  // 满级毕业归档至【胜者丰碑】（同名叠加奖杯数量 🏆 ×N）
   graduateTrial(trialId) {
     const data = this.getData();
     const idx = data.activeTrials.findIndex(t => t.id === trialId);
@@ -479,7 +636,14 @@ const WinnerTrialManager = {
       trial.status = 'graduated';
       trial.graduatedAt = getTodayString();
       data.graduatedTrials = data.graduatedTrials || [];
-      data.graduatedTrials.unshift(trial);
+      const existingGrad = data.graduatedTrials.find(g => g.name && trial.name && g.name.trim() === trial.name.trim());
+      if (existingGrad) {
+        existingGrad.trophiesCount = (existingGrad.trophiesCount || 1) + 1;
+        existingGrad.graduatedAt = trial.graduatedAt;
+      } else {
+        trial.trophiesCount = 1;
+        data.graduatedTrials.unshift(trial);
+      }
       this.saveData(data);
       renderWinnerTrials();
     }
@@ -741,6 +905,8 @@ document.addEventListener('DOMContentLoaded', () => {
         renderDailyWeightSection();
         renderHabitsSection();
         renderWinnerTrials();
+        renderLearningCursorsSection();
+        renderLifeProgressDashboard();
         renderBodyStateSection();
         updateUI();
         console.log('☁️ 谷歌云端状态已自动合并同步');
@@ -1579,7 +1745,7 @@ function renderCategoryChips() {
   renderRecordCursorLinkBox();
 }
 
-let recordCursorLinkState = { courseId: '', stage: 'video', targetVal: 0 };
+let recordCursorLinkState = { courseId: '', stage: 'video', targetVal: 0, checkedPoolIds: [] };
 
 function detectStageFromCategory(catName) {
   const name = (catName || '').toLowerCase();
@@ -1602,66 +1768,98 @@ function renderRecordCursorLinkBox() {
   const box = document.getElementById('recordCursorLinkBox');
   if (!box) return;
 
-  if (!isLearningCategorySelected()) {
+  const isLearn = isLearningCategorySelected();
+  const cat = state.categories.find(c => c.id === state.selectedCategory);
+  const parent = (cat && cat.parentId) ? state.categories.find(p => p.id === cat.parentId) : null;
+  const matchedPools = LifeProgressManager.findMatchingPoolsForCategory(cat ? cat.name : '', parent ? parent.name : '');
+  const activeCourses = isLearn ? LearningCursorManager.getActiveCourses() : [];
+
+  if ((!isLearn || activeCourses.length === 0) && matchedPools.length === 0) {
     box.style.display = 'none';
     box.innerHTML = '';
     recordCursorLinkState.courseId = '';
+    recordCursorLinkState.checkedPoolIds = [];
     return;
   }
 
-  const activeCourses = LearningCursorManager.getActiveCourses();
-  if (activeCourses.length === 0) {
-    box.style.display = 'none';
-    return;
+  let htmlParts = [];
+
+  // A1: 学习类修学游标联动
+  if (isLearn && activeCourses.length > 0) {
+    const autoStage = detectStageFromCategory(cat ? cat.name : '');
+    recordCursorLinkState.stage = autoStage;
+
+    const selectedCourse = activeCourses.find(c => c.id === recordCursorLinkState.courseId) || null;
+    if (selectedCourse) {
+      const stObj = selectedCourse.stages[recordCursorLinkState.stage] || { cur: 0, total: 30, unit: '集' };
+      recordCursorLinkState.targetVal = Math.min(stObj.total, (stObj.cur || 0) + 1);
+    }
+
+    const courseOptions = activeCourses.map(c => {
+      const stObj = c.stages[recordCursorLinkState.stage] || { cur: 0, total: 30, unit: '集' };
+      return `<option value="${c.id}" ${recordCursorLinkState.courseId === c.id ? 'selected' : ''}>${c.icon || '📘'} ${escapeHtml(c.name)} (当前 ${stObj.cur}/${stObj.total}${stObj.unit})</option>`;
+    }).join('');
+
+    const stageChipsHtml = LEARNING_STAGES.map(st => `
+      <button type="button" class="link-stage-btn ${recordCursorLinkState.stage === st.key ? 'active' : ''}" data-stage="${st.key}">
+        ${st.icon} ${st.label}
+      </button>
+    `).join('');
+
+    const selStObj = selectedCourse ? (selectedCourse.stages[recordCursorLinkState.stage] || { cur: 0, total: 30, unit: '集' }) : null;
+
+    htmlParts.push(`
+      <div class="record-cursor-link-header">
+        <span>📚 顺便推进修学游标（可选）</span>
+        <select id="recordLinkCourseSelect" class="text-input" style="width:auto; min-width:155px; padding:4px 8px; font-size:0.76rem; font-weight:600;">
+          <option value="">暂不推进游标</option>
+          ${courseOptions}
+        </select>
+      </div>
+      ${selectedCourse && selStObj ? `
+        <div class="record-cursor-link-body">
+          <div class="link-stage-row">${stageChipsHtml}</div>
+          <div class="link-target-row">
+            <span style="font-size:0.75rem;color:var(--text-muted);">推进至第</span>
+            <button type="button" class="cursor-step-btn" id="btnLinkTargetDec">−</button>
+            <input type="number" id="inputLinkTargetVal" class="link-target-input" value="${recordCursorLinkState.targetVal}" min="0" max="${selStObj.total}">
+            <button type="button" class="cursor-step-btn" id="btnLinkTargetInc">+</button>
+            <span style="font-size:0.75rem;color:var(--text-muted);">/ ${selStObj.total}${selStObj.unit}</span>
+          </div>
+        </div>
+      ` : ''}
+    `);
+  } else {
+    recordCursorLinkState.courseId = '';
   }
 
-  const cat = state.categories.find(c => c.id === state.selectedCategory);
-  const autoStage = detectStageFromCategory(cat ? cat.name : '');
-  // 当切换分类时同步默认阶段，但保留已选课程
-  recordCursorLinkState.stage = autoStage;
-
-  const selectedCourse = activeCourses.find(c => c.id === recordCursorLinkState.courseId) || null;
-  if (selectedCourse) {
-    const stObj = selectedCourse.stages[recordCursorLinkState.stage] || { cur: 0, total: 30, unit: '集' };
-    recordCursorLinkState.targetVal = Math.min(stObj.total, (stObj.cur || 0) + 1);
+  // A2: 通用全景阶段蓄水池关键词匹配联动
+  if (matchedPools.length > 0) {
+    // 只保留当前仍然匹配到的勾选 ID
+    recordCursorLinkState.checkedPoolIds = (recordCursorLinkState.checkedPoolIds || []).filter(id => matchedPools.some(mp => mp.id === id));
+    const poolBtnsHtml = matchedPools.map(mp => {
+      const isChecked = recordCursorLinkState.checkedPoolIds.includes(mp.id);
+      const nextVal = Math.min(mp.total, (mp.cur || 0) + 1);
+      return `
+        <button type="button" class="link-stage-btn btn-link-pool-toggle ${isChecked ? 'active' : ''}" data-pid="${mp.id}">
+          ${isChecked ? '✓ ' : '+1 '}${mp.icon} ${escapeHtml(mp.name)} (${mp.cur}→${nextVal}/${mp.total}${mp.unit})
+        </button>
+      `;
+    }).join('');
+    htmlParts.push(`
+      <div style="${isLearn && activeCourses.length > 0 ? 'margin-top:8px;padding-top:8px;border-top:1px dashed #BAE6FD;' : ''}">
+        <div style="font-size:0.78rem;font-weight:700;color:#0369A1;margin-bottom:6px;">🌟 顺便推进关联蓄水池（轻按 +1）：</div>
+        <div class="link-stage-row">${poolBtnsHtml}</div>
+      </div>
+    `);
+  } else {
+    recordCursorLinkState.checkedPoolIds = [];
   }
 
   box.style.display = 'block';
-  const courseOptions = activeCourses.map(c => {
-    const stObj = c.stages[recordCursorLinkState.stage] || { cur: 0, total: 30, unit: '集' };
-    return `<option value="${c.id}" ${recordCursorLinkState.courseId === c.id ? 'selected' : ''}>${c.icon || '📘'} ${escapeHtml(c.name)} (当前 ${stObj.cur}/${stObj.total}${stObj.unit})</option>`;
-  }).join('');
+  box.innerHTML = htmlParts.join('');
 
-  const stageChipsHtml = LEARNING_STAGES.map(st => `
-    <button type="button" class="link-stage-btn ${recordCursorLinkState.stage === st.key ? 'active' : ''}" data-stage="${st.key}">
-      ${st.icon} ${st.label}
-    </button>
-  `).join('');
-
-  const selStObj = selectedCourse ? (selectedCourse.stages[recordCursorLinkState.stage] || { cur: 0, total: 30, unit: '集' }) : null;
-
-  box.innerHTML = `
-    <div class="record-cursor-link-header">
-      <span>📚 顺便推进修学游标（可选）</span>
-      <select id="recordLinkCourseSelect" class="text-input" style="width:auto; min-width:155px; padding:4px 8px; font-size:0.76rem; font-weight:600;">
-        <option value="">暂不推进游标</option>
-        ${courseOptions}
-      </select>
-    </div>
-    ${selectedCourse && selStObj ? `
-      <div class="record-cursor-link-body">
-        <div class="link-stage-row">${stageChipsHtml}</div>
-        <div class="link-target-row">
-          <span style="font-size:0.75rem;color:var(--text-muted);">推进至第</span>
-          <button type="button" class="cursor-step-btn" id="btnLinkTargetDec">−</button>
-          <input type="number" id="inputLinkTargetVal" class="link-target-input" value="${recordCursorLinkState.targetVal}" min="0" max="${selStObj.total}">
-          <button type="button" class="cursor-step-btn" id="btnLinkTargetInc">+</button>
-          <span style="font-size:0.75rem;color:var(--text-muted);">/ ${selStObj.total}${selStObj.unit}</span>
-        </div>
-      </div>
-    ` : ''}
-  `;
-
+  // 绑定 A1 事件
   const sel = box.querySelector('#recordLinkCourseSelect');
   if (sel) {
     sel.addEventListener('change', () => {
@@ -1669,8 +1867,10 @@ function renderRecordCursorLinkBox() {
       renderRecordCursorLinkBox();
     });
   }
+  const selectedCourse = activeCourses.find(c => c.id === recordCursorLinkState.courseId) || null;
+  const selStObj = selectedCourse ? (selectedCourse.stages[recordCursorLinkState.stage] || { cur: 0, total: 30, unit: '集' }) : null;
 
-  box.querySelectorAll('.link-stage-btn').forEach(btn => {
+  box.querySelectorAll('.link-stage-btn[data-stage]').forEach(btn => {
     btn.addEventListener('click', () => {
       recordCursorLinkState.stage = btn.dataset.stage;
       if (selectedCourse) {
@@ -1705,6 +1905,20 @@ function renderRecordCursorLinkBox() {
       recordCursorLinkState.targetVal = v;
     });
   }
+
+  // 绑定 A2 蓄水池一键勾选切换事件
+  box.querySelectorAll('.btn-link-pool-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pid = btn.dataset.pid;
+      const idx = recordCursorLinkState.checkedPoolIds.indexOf(pid);
+      if (idx === -1) {
+        recordCursorLinkState.checkedPoolIds.push(pid);
+      } else {
+        recordCursorLinkState.checkedPoolIds.splice(idx, 1);
+      }
+      renderRecordCursorLinkBox();
+    });
+  });
 }
 
 function getTodayRecords() {
@@ -1987,6 +2201,7 @@ function closeRecordModal() {
   state.editingRecordId = null;
   state.editingTargetDate = null;
   recordCursorLinkState.courseId = '';
+  recordCursorLinkState.checkedPoolIds = [];
 }
 
 function handleSaveRecord() {
@@ -2030,6 +2245,28 @@ function handleSaveRecord() {
       cursorAdvanceMsg = `📚 已同步推进《${advRes.course.name}》至 ${advRes.nextVal}/${stObj.total}${stObj.unit}`;
     }
   }
+
+  // 若用户通过通用入口 A 勾选了关联阶段蓄水池，同步推进 +1 并标注
+  if (Array.isArray(recordCursorLinkState.checkedPoolIds) && recordCursorLinkState.checkedPoolIds.length > 0) {
+    const poolMsgs = [];
+    recordCursorLinkState.checkedPoolIds.forEach(pid => {
+      const pRes = LifeProgressManager.advancePool(pid, 1, false, targetDate);
+      if (pRes) {
+        const pTag = `${pRes.pool.icon} ${pRes.pool.name} (${pRes.nextVal}/${pRes.pool.total}${pRes.pool.unit})`;
+        if (!note) {
+          note = pTag;
+        } else if (!note.includes(pRes.pool.name)) {
+          note = `${pTag} · ${note}`;
+        }
+        poolMsgs.push(`${pRes.pool.name} ${pRes.nextVal}/${pRes.pool.total}${pRes.pool.unit}`);
+      }
+    });
+    if (poolMsgs.length > 0) {
+      cursorAdvanceMsg = cursorAdvanceMsg
+        ? `${cursorAdvanceMsg}；🌟 ${poolMsgs.join('、')}`
+        : `🌟 已同步推进：${poolMsgs.join('、')}`;
+    }
+  }
   if (!state.records[targetDate]) {
     state.records[targetDate] = [];
   }
@@ -2063,6 +2300,7 @@ function handleSaveRecord() {
   closeRecordModal();
   updateUI();
   renderLearningCursorsSection();
+  renderLifeProgressDashboard();
   if (cursorAdvanceMsg) {
     showToast(cursorAdvanceMsg);
   } else if (isCrossDay) {
@@ -3266,12 +3504,16 @@ function renderWinnerTrials() {
           🏛️ 胜者丰碑 · 已固化神经回路 (${data.graduatedTrials.length})
         </summary>
         <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
-          ${data.graduatedTrials.map(g => `
+          ${data.graduatedTrials.map(g => {
+            const count = g.trophiesCount || 1;
+            const countTag = count > 1 ? `<span style="color:#D97706;font-weight:800;margin-left:4px;">×${count}</span>` : '';
+            return `
             <div style="display:flex;justify-content:space-between;font-size:0.75rem;padding:6px 10px;background:var(--card-bg);border-radius:6px;border:1px solid var(--border);">
-              <span>🏆 <b>${escapeHtml(g.name)}</b> (达成 6 胜)</span>
+              <span>🏆${countTag} <b>${escapeHtml(g.name)}</b> (达成 6 胜)</span>
               <span style="color:var(--text-muted);">${g.graduatedAt || ''}</span>
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       </details>
     `;
@@ -3941,7 +4183,291 @@ function renderCategoryDoughnutChart(categoryTotals) {
 }
 
 // Trends Tab Logic
+let editingPoolIdInModal = null;
+let lifePoolModalBound = false;
+
+function openLifePoolEditModal(poolId = null, defaultPillar = 'body') {
+  bindLifePoolModalControls();
+  const modal = document.getElementById('lifePoolEditModal');
+  if (!modal) return;
+
+  const existing = poolId ? LifeProgressManager.getData().pools.find(p => p.id === poolId) : null;
+  editingPoolIdInModal = existing ? existing.id : null;
+
+  document.getElementById('lifePoolModalTitle').textContent = existing ? `✏️ 编辑「${existing.name}」` : '🌟 新增阶段蓄水池';
+  document.getElementById('editPoolPillar').value = existing ? existing.pillarId : defaultPillar;
+  document.getElementById('editPoolStatus').value = existing ? (existing.status || 'active') : 'active';
+  document.getElementById('editPoolIcon').value = existing ? (existing.icon || '🌟') : '🌟';
+  document.getElementById('editPoolName').value = existing ? (existing.name || '') : '';
+  document.getElementById('editPoolStageName').value = existing ? (existing.stageName || '') : '阶段一';
+  document.getElementById('editPoolCur').value = existing ? (existing.cur || 0) : 0;
+  document.getElementById('editPoolTotal').value = existing ? (existing.total || 15) : 15;
+  document.getElementById('editPoolUnit').value = existing ? (existing.unit || '天') : '天';
+  document.getElementById('editPoolKeywords').value = existing ? (existing.keywords || '') : '';
+  document.getElementById('editPoolNote').value = existing ? (existing.note || '') : '';
+
+  const delBtn = document.getElementById('btnDeletePoolInModal');
+  const advRow = document.getElementById('lifePoolAdvanceRow');
+  if (delBtn) delBtn.style.display = existing ? 'block' : 'none';
+  if (advRow) advRow.style.display = existing ? 'flex' : 'none';
+
+  modal.classList.add('open');
+}
+
+function closeLifePoolEditModal() {
+  const modal = document.getElementById('lifePoolEditModal');
+  if (modal) modal.classList.remove('open');
+  editingPoolIdInModal = null;
+}
+
+function bindLifePoolModalControls() {
+  if (lifePoolModalBound) return;
+  lifePoolModalBound = true;
+
+  const modal = document.getElementById('lifePoolEditModal');
+  const closeBtn = document.getElementById('lifePoolModalCloseBtn');
+  const saveBtn = document.getElementById('btnSavePoolInModal');
+  const delBtn = document.getElementById('btnDeletePoolInModal');
+  const advBtn = document.getElementById('btnAdvancePoolStage');
+
+  if (closeBtn) closeBtn.addEventListener('click', closeLifePoolEditModal);
+  if (modal) {
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeLifePoolEditModal(); });
+  }
+  if (delBtn) {
+    delBtn.addEventListener('click', () => {
+      if (!editingPoolIdInModal) return;
+      const p = LifeProgressManager.getData().pools.find(x => x.id === editingPoolIdInModal);
+      if (p && confirm(`确定删除阶段模块「${p.name}」吗？`)) {
+        LifeProgressManager.deletePool(p.id);
+        closeLifePoolEditModal();
+        renderLifeProgressDashboard();
+        showToast(`🗑️ 已删除「${p.name}」`);
+      }
+    });
+  }
+  if (advBtn) {
+    advBtn.addEventListener('click', () => {
+      const nextStageName = prompt('输入新阶段名称（如：阶段三 · 归脾丸加减）：', document.getElementById('editPoolStageName').value);
+      if (nextStageName === null || !nextStageName.trim()) return;
+      const nextTotal = prompt('输入新阶段目标总数（如：15）：', document.getElementById('editPoolTotal').value);
+      if (nextTotal === null) return;
+      document.getElementById('editPoolStageName').value = nextStageName.trim();
+      document.getElementById('editPoolCur').value = 0;
+      document.getElementById('editPoolTotal').value = Math.max(1, parseInt(nextTotal, 10) || 15);
+      document.getElementById('editPoolStatus').value = 'active';
+      showToast('🏆 已预设新阶段，点击保存即可开启！');
+    });
+  }
+  if (saveBtn) {
+    saveBtn.addEventListener('click', () => {
+      const name = document.getElementById('editPoolName').value.trim();
+      if (!name) {
+        alert('请输入模块名称！');
+        return;
+      }
+      LifeProgressManager.saveOrUpdatePool({
+        id: editingPoolIdInModal || ('pool_' + Date.now().toString(36)),
+        pillarId: document.getElementById('editPoolPillar').value,
+        status: document.getElementById('editPoolStatus').value,
+        icon: document.getElementById('editPoolIcon').value.trim() || '🌟',
+        name,
+        stageName: document.getElementById('editPoolStageName').value.trim() || '阶段一',
+        cur: parseInt(document.getElementById('editPoolCur').value, 10) || 0,
+        total: Math.max(1, parseInt(document.getElementById('editPoolTotal').value, 10) || 1),
+        unit: document.getElementById('editPoolUnit').value.trim() || '天',
+        keywords: document.getElementById('editPoolKeywords').value.trim(),
+        note: document.getElementById('editPoolNote').value.trim()
+      });
+      const isEdit = !!editingPoolIdInModal;
+      closeLifePoolEditModal();
+      renderLifeProgressDashboard();
+      showToast(isEdit ? `✅ 已更新「${name}」` : `🌟 已新增「${name}」`);
+    });
+  }
+}
+
+function renderLifeProgressDashboard() {
+  const root = document.getElementById('lifeProgressRootContainer');
+  if (!root) return;
+
+  const data = LifeProgressManager.getData();
+  const summary = LifeProgressManager.computeProgressSummary();
+  const dStr = state ? state.currentDate : getTodayString();
+
+  const renderPoolCard = (p, color) => {
+    const cur = Number(p.cur || 0);
+    const total = Math.max(1, Number(p.total || 1));
+    const pct = Math.min(100, Math.round((cur / total) * 100));
+    const todayDelta = LifeProgressManager.getTodayDelta(dStr, p.id);
+    const deltaTag = todayDelta > 0 ? `<span class="cursor-today-delta">今日+${todayDelta}</span>` : '';
+    const statusTag = p.status === 'paused' ? `<span class="pool-status-tag paused">⏸️ 暂缓</span>` : '';
+    const kwTag = p.keywords ? `<span class="pool-kw-tag" title="记录对应时间块自动触发入口 A">🔗 ${escapeHtml(p.keywords.split(/[,，]/)[0])}</span>` : '';
+
+    return `
+      <div class="cursor-stage-block" style="margin-top:8px;">
+        <div class="cursor-stage-top">
+          <div class="cursor-stage-label" style="flex:1;min-width:0;flex-wrap:wrap;">
+            <span>${p.icon || '🌟'} ${escapeHtml(p.name)}</span>
+            ${deltaTag}${statusTag}${kwTag}
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <button type="button" class="cursor-val-pill btn-pool-set-val" data-pid="${p.id}" title="点击直接设值">
+              <b>${cur}</b> / ${total} ${escapeHtml(p.unit || '天')}
+            </button>
+            <button type="button" class="zhixing-tool-btn btn-pool-edit" data-pid="${p.id}" title="编辑阶段/总数/关联词">✏️</button>
+          </div>
+        </div>
+        <div class="pool-stage-subline">
+          <span>${escapeHtml(p.stageName || '')}</span>
+          ${p.note ? `<span style="opacity:0.75;"> · ${escapeHtml(p.note)}</span>` : ''}
+        </div>
+        <div class="cursor-stage-bottom">
+          <div class="cursor-progress-track">
+            <div class="cursor-progress-fill" style="width:${pct}%;background-color:${color};"></div>
+          </div>
+          <div class="cursor-stage-ctrl">
+            <button type="button" class="cursor-step-btn btn-pool-dec" data-pid="${p.id}" title="回退 1">−</button>
+            <button type="button" class="cursor-step-btn btn-cursor-inc btn-pool-inc" data-pid="${p.id}" title="推进 +1">+1</button>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  const pillarsHtml = data.pillars.map(pil => {
+    const pilInfo = summary.pillars[pil.id] || { pct: 0 };
+    const activePools = data.pools.filter(p => p.pillarId === pil.id && p.status !== 'dormant');
+    const dormantPools = data.pools.filter(p => p.pillarId === pil.id && p.status === 'dormant');
+
+    return `
+      <div class="zhixing-card life-pillar-card" style="border-left: 3px solid ${pil.color};">
+        <div class="zhixing-card-header">
+          <div class="zhixing-title">
+            <span>${pil.icon} ${escapeHtml(pil.name)}支柱</span>
+            <span class="auto-save-tag" style="background:${pil.color}18;color:${pil.color};border-color:${pil.color}44;">
+              权重 ${pil.weight}% · <b>${pilInfo.pct}%</b>
+            </span>
+          </div>
+          <button type="button" class="zhixing-tool-btn btn-add-pool-for-pillar" data-pillar="${pil.id}" style="color:${pil.color};font-weight:700;">+ 新增</button>
+        </div>
+        <div class="zhixing-desc" style="margin-bottom:6px;">${escapeHtml(pil.desc || '')}${pil.id === 'career' ? `（含下方修学进度游标均分 ${summary.learningPct}%）` : ''}</div>
+        <div>
+          ${activePools.length > 0 ? activePools.map(p => renderPoolCard(p, pil.color)).join('') : '<div style="font-size:0.76rem;color:var(--text-light);padding:6px 0;">暂无进行中的蓄水池</div>'}
+        </div>
+        ${dormantPools.length > 0 ? `
+          <details style="margin-top:10px;border-top:1px dashed #E2E8F0;padding-top:8px;">
+            <summary style="font-size:0.74rem;font-weight:700;color:var(--text-muted);cursor:pointer;">
+              🔒 休眠储备区 (${dormantPools.length} 项，随时点亮开启)
+            </summary>
+            <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+              ${dormantPools.map(dp => `
+                <div class="archived-course-row">
+                  <span>${dp.icon} <b>${escapeHtml(dp.name)}</b> <small style="color:var(--text-light);">${escapeHtml(dp.note || '')}</small></span>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="zhixing-tool-btn btn-pool-activate" data-pid="${dp.id}" style="color:#059669;">💡 点亮</button>
+                    <button type="button" class="zhixing-tool-btn btn-pool-edit" data-pid="${dp.id}">✏️</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </details>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+
+  root.innerHTML = `
+    <div class="life-northstar-card">
+      <div class="northstar-top">
+        <div>
+          <div class="northstar-title" id="btnEditNorthStarName" title="点击可自定义顶层目标名称">${escapeHtml(summary.northStarName)}</div>
+          <div class="northstar-sub">L0 全景阶段总进度（由立身 · 立业 · 立命实时加权聚合）</div>
+        </div>
+        <div class="northstar-pct">${summary.northStarPct}%</div>
+      </div>
+      <div class="northstar-bar-track">
+        <div class="northstar-bar-fill" style="width:${Math.min(100, summary.northStarPct)}%;"></div>
+      </div>
+      <div class="northstar-pillars-mini">
+        ${data.pillars.map(pil => {
+          const info = summary.pillars[pil.id] || { pct: 0 };
+          return `<span>${pil.icon} ${pil.name} <b>${info.pct}%</b></span>`;
+        }).join('')}
+      </div>
+    </div>
+    ${pillarsHtml}
+  `;
+
+  // 绑定顶层自定义改名（仅存本地与云盘JSON）
+  const nsTitle = root.querySelector('#btnEditNorthStarName');
+  if (nsTitle) {
+    nsTitle.addEventListener('click', () => {
+      const val = prompt('自定义顶层目标名称（仅保存在本地与私有云盘）：', data.northStarName);
+      if (val !== null && val.trim()) {
+        data.northStarName = val.trim();
+        LifeProgressManager.saveData(data);
+        renderLifeProgressDashboard();
+      }
+    });
+  }
+
+  root.querySelectorAll('.btn-add-pool-for-pillar').forEach(btn => {
+    btn.addEventListener('click', () => openLifePoolEditModal(null, btn.dataset.pillar));
+  });
+  root.querySelectorAll('.btn-pool-edit').forEach(btn => {
+    btn.addEventListener('click', () => openLifePoolEditModal(btn.dataset.pid));
+  });
+  root.querySelectorAll('.btn-pool-inc').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const res = LifeProgressManager.advancePool(btn.dataset.pid, 1, false, dStr);
+      if (res) {
+        if (navigator.vibrate) navigator.vibrate(25);
+        renderLifeProgressDashboard();
+        showToast(`🌟 「${res.pool.name}」推进至 ${res.nextVal}/${res.pool.total}${res.pool.unit}`);
+      }
+    });
+  });
+  root.querySelectorAll('.btn-pool-dec').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const res = LifeProgressManager.advancePool(btn.dataset.pid, -1, false, dStr);
+      if (res) renderLifeProgressDashboard();
+    });
+  });
+  root.querySelectorAll('.btn-pool-set-val').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = LifeProgressManager.getData().pools.find(x => x.id === btn.dataset.pid);
+      if (!p) return;
+      const inp = prompt(`设定「${p.name}」当前进度 (0 ~ ${p.total}${p.unit})：`, p.cur || 0);
+      if (inp !== null && inp.trim() !== '') {
+        const num = parseInt(inp.trim(), 10);
+        if (!isNaN(num)) {
+          LifeProgressManager.advancePool(p.id, num, true, dStr);
+          renderLifeProgressDashboard();
+        }
+      }
+    });
+  });
+  root.querySelectorAll('.btn-pool-activate').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = LifeProgressManager.getData().pools.find(x => x.id === btn.dataset.pid);
+      if (!p) return;
+      p.status = 'active';
+      if (p.stageName.includes('休眠')) p.stageName = '阶段一 · 正式启动';
+      LifeProgressManager.saveOrUpdatePool(p);
+      renderLifeProgressDashboard();
+      showToast(`💡 已点亮开启「${p.name}」！`);
+    });
+  });
+}
+
 function renderTrendsTab() {
+  try {
+    renderLifeProgressDashboard();
+    renderLearningCursorsSection();
+  } catch (e) {
+    console.warn('renderLifeProgressDashboard error:', e);
+  }
   const ctx = document.getElementById('trendBarChart');
   if (!ctx) return;
 
@@ -4261,7 +4787,39 @@ function generateFullZhixingMarkdown(dateStr) {
       if (item.delta === 0) return;
       const stMeta = LEARNING_STAGES.find(s => s.key === item.stage) || { icon: '📖', label: item.stage };
       const sign = item.delta > 0 ? `+${item.delta}` : `${item.delta}`;
-      sections.push(`- **《${item.courseName}》** ${stMeta.icon} ${stMeta.label}：第 ${item.fromVal} → **${item.toVal}/${item.total}**${item.unit || '集'} (${sign})`);
+      // 实时关联最新课程配置中的 total 与 unit，确保修改总张数/总集数后日志同步体现最新总数
+      const liveCourse = (lcData.courses || []).find(c => c.id === item.courseId);
+      const liveStage = liveCourse && liveCourse.stages ? liveCourse.stages[item.stage] : null;
+      const liveTotal = liveStage ? liveStage.total : item.total;
+      const liveUnit = liveStage ? (liveStage.unit || '集') : (item.unit || '集');
+      sections.push(`- **《${liveCourse ? liveCourse.name : item.courseName}》** ${stMeta.icon} ${stMeta.label}：第 ${item.fromVal} → **${item.toVal}/${liveTotal}**${liveUnit} (${sign})`);
+    });
+    sections.push('');
+  }
+
+  // 🌟 今日全景阶段蓄水池推进汇总
+  const lpData = LifeProgressManager.getData();
+  const todayPoolLogs = (lpData.dailyLogs || {})[dateStr] || [];
+  if (todayPoolLogs.length > 0) {
+    sections.push('### 🌟 今日全景阶段蓄水池推进');
+    const pMap = new Map();
+    todayPoolLogs.forEach(l => {
+      if (!pMap.has(l.poolId)) {
+        pMap.set(l.poolId, { ...l });
+      } else {
+        const cur = pMap.get(l.poolId);
+        cur.toVal = l.toVal;
+        cur.delta += l.delta;
+      }
+    });
+    pMap.forEach(item => {
+      if (item.delta === 0) return;
+      const livePool = (lpData.pools || []).find(p => p.id === item.poolId);
+      const liveTotal = livePool ? livePool.total : item.total;
+      const liveUnit = livePool ? livePool.unit : (item.unit || '天');
+      const liveStage = livePool ? livePool.stageName : item.stageName;
+      const sign = item.delta > 0 ? `+${item.delta}` : `${item.delta}`;
+      sections.push(`- **${livePool ? livePool.icon + ' ' + livePool.name : item.poolName}**（${liveStage}）：第 ${item.fromVal} → **${item.toVal}/${liveTotal}**${liveUnit} (${sign})`);
     });
     sections.push('');
   }
@@ -4677,7 +5235,7 @@ const StateMerger = {
     return res;
   },
 
-  // 5. 合并身心状态
+  // 5. 合并身心状态（完整对齐当前字段：精力、鼻腔通气、脊柱体态、情绪应激、平复时差与备注）
   mergeBodyState(local, cloud) {
     const res = Object.assign({}, cloud || {});
     const lObj = local || {};
@@ -4688,14 +5246,15 @@ const StateMerger = {
         const lDay = lObj[d] || {};
         const cDay = res[d] || {};
         res[d] = {
+          ...cDay,
+          ...lDay,
           energy: lDay.energy || cDay.energy,
-          bodyPose: lDay.bodyPose || cDay.bodyPose,
-          leftNose: Boolean(cDay.leftNose || lDay.leftNose),
-          rightNose: Boolean(cDay.rightNose || lDay.rightNose),
-          stressSpeed: lDay.stressSpeed || cDay.stressSpeed,
-          calmSpeed: lDay.calmSpeed || cDay.calmSpeed,
-          bodySymptomNotes: (cDay.bodySymptomNotes || lDay.bodySymptomNotes || ''),
-          stressDetailNotes: (cDay.stressDetailNotes || lDay.stressDetailNotes || '')
+          nose: lDay.nose || cDay.nose,
+          postureScore: lDay.postureScore || cDay.postureScore,
+          stress: lDay.stress || cDay.stress,
+          recoverMinutes: (lDay.recoverMinutes !== undefined && lDay.recoverMinutes !== null && lDay.recoverMinutes !== '') ? lDay.recoverMinutes : cDay.recoverMinutes,
+          bodySymptomNotes: (lDay.bodySymptomNotes && lDay.bodySymptomNotes.length >= (cDay.bodySymptomNotes || '').length) ? lDay.bodySymptomNotes : (cDay.bodySymptomNotes || lDay.bodySymptomNotes || ''),
+          stressDetailNotes: (lDay.stressDetailNotes && lDay.stressDetailNotes.length >= (cDay.stressDetailNotes || '').length) ? lDay.stressDetailNotes : (cDay.stressDetailNotes || lDay.stressDetailNotes || '')
         };
       }
     }
@@ -4776,6 +5335,43 @@ const StateMerger = {
     return { version: 1, courses: Array.from(map.values()), dailyLogs: mergedLogs };
   },
 
+  // 8. 合并全景阶段蓄水池进度（以 updatedAt 较新者为准，并集自定义模块与每日增量日志）
+  mergeLifeProgress(local, cloud) {
+    if (!cloud || !Array.isArray(cloud.pools)) return local;
+    if (!local || !Array.isArray(local.pools)) return cloud;
+    const map = new Map();
+    cloud.pools.forEach(p => { if (p && p.id) map.set(p.id, JSON.parse(JSON.stringify(p))); });
+    local.pools.forEach(lp => {
+      if (!lp || !lp.id) return;
+      if (!map.has(lp.id)) {
+        map.set(lp.id, JSON.parse(JSON.stringify(lp)));
+      } else {
+        const cp = map.get(lp.id);
+        const lTime = new Date(lp.updatedAt || 0).getTime();
+        const cTime = new Date(cp.updatedAt || 0).getTime();
+        map.set(lp.id, JSON.parse(JSON.stringify(lTime >= cTime ? lp : cp)));
+      }
+    });
+    const mergedLogs = Object.assign({}, cloud.dailyLogs || {});
+    for (const d of Object.keys(local.dailyLogs || {})) {
+      if (!mergedLogs[d]) {
+        mergedLogs[d] = local.dailyLogs[d];
+      } else {
+        const tsSet = new Set(mergedLogs[d].map(x => x.timestamp));
+        (local.dailyLogs[d] || []).forEach(x => {
+          if (!tsSet.has(x.timestamp)) mergedLogs[d].push(x);
+        });
+      }
+    }
+    return {
+      version: 1,
+      northStarName: local.northStarName || cloud.northStarName || '🐱 遇到猫咪',
+      pillars: local.pillars || cloud.pillars || DEFAULT_LIFE_PROGRESS.pillars,
+      pools: Array.from(map.values()),
+      dailyLogs: mergedLogs
+    };
+  },
+
   // 全量合并总线入口
   mergeAll(localState, cloudState) {
     if (!cloudState) return localState;
@@ -4790,7 +5386,8 @@ const StateMerger = {
       bodyState: this.mergeBodyState(localState.bodyState, cloudState.bodyState),
       winnerTrials: this.mergeWinnerTrials(localState.winnerTrials, cloudState.winnerTrials),
       habitsConfig: cloudState.habitsConfig || localState.habitsConfig,
-      learningCursors: this.mergeLearningCursors(localState.learningCursors, cloudState.learningCursors)
+      learningCursors: this.mergeLearningCursors(localState.learningCursors, cloudState.learningCursors),
+      lifeProgress: this.mergeLifeProgress(localState.lifeProgress, cloudState.lifeProgress)
     };
   }
 };
@@ -4836,7 +5433,8 @@ const CloudSyncAdapter = {
           bodyState: StorageAdapter.load('body_state', {}),
           winnerTrials: WinnerTrialManager.getData(),
           habitsConfig: HabitManager.getConfig(),
-          learningCursors: LearningCursorManager.getData()
+          learningCursors: LearningCursorManager.getData(),
+          lifeProgress: LifeProgressManager.getData()
         };
         merged = StateMerger.mergeAll(localState, data.state);
         // 自动净化本地可能混入的系统示例假数据 (s1~s11)
@@ -4865,6 +5463,7 @@ const CloudSyncAdapter = {
         if (merged.winnerTrials) StorageAdapter.save('winner_trials', merged.winnerTrials);
         if (merged.habitsConfig) StorageAdapter.save('habits_config', merged.habitsConfig);
         if (merged.learningCursors) StorageAdapter.save('learning_cursors', merged.learningCursors);
+        if (merged.lifeProgress) StorageAdapter.save('life_progress', merged.lifeProgress);
       }
 
       // ❄️ 暂时冷冻云端《今日计划》自动拉取注入功能，保留代码备未来开启
