@@ -1235,7 +1235,12 @@ function initEventListeners() {
     btn.addEventListener('click', () => handleBodyStateSelect('postureScore', parseInt(btn.dataset.score, 10)));
   });
   document.querySelectorAll('#groupStressState .stress-btn').forEach(btn => {
-    btn.addEventListener('click', () => handleBodyStateSelect('stress', btn.dataset.val));
+    btn.addEventListener('click', () => {
+      const score = parseInt(btn.dataset.score, 10);
+      if (!state.bodyState[state.currentDate]) state.bodyState[state.currentDate] = {};
+      state.bodyState[state.currentDate].stressScore = score;
+      handleBodyStateSelect('stress', btn.dataset.val);
+    });
   });
 
   const inputRecoverMinutes = document.getElementById('inputRecoverMinutes');
@@ -3269,12 +3274,14 @@ function renderBodyStateSection() {
     btn.classList.toggle('score-active', btn.dataset.score === String(posture));
   });
 
-  // 4. 情绪应激
+  // 4. 情绪应激与稳定度（5分制，兼容旧版文本）
+  const stressScore = getStressNumericScore(data);
   const stress = data.stress || null;
   const stressLabel = document.getElementById('labelStressState');
-  if (stressLabel) stressLabel.textContent = stress || '-';
+  if (stressLabel) stressLabel.textContent = stressScore ? `${stressScore} 分 · ${stress || ''}`.replace(/ · $/, '') : (stress || '-');
   document.querySelectorAll('#groupStressState .stress-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.val === stress);
+    const bScore = parseInt(btn.dataset.score, 10);
+    btn.classList.toggle('active', (stressScore && bScore === stressScore) || btn.dataset.val === stress);
   });
 
   // 5. 平复时差
@@ -4566,10 +4573,18 @@ function renderLifeProgressDashboard() {
             </div>
           </details>
         ` : ''}
+        ${activePil.id === 'career' ? '<div id="learningCursorsHostSlot"></div>' : ''}
       </div>
     `;
   } else {
     drawerHtml = `<div class="life-drawer-collapsed-hint">👆 点击上方任意支柱瓷砖（立身 / 立业 / 立命），即可展开详细蓄水池</div>`;
+  }
+
+  // 预先把修学游标卡片安全移回停靠区，防止 root.innerHTML 覆盖销毁 DOM
+  const lcCard = document.getElementById('learningCursorsCard');
+  const lcParking = document.getElementById('learningCursorsParking');
+  if (lcCard && lcParking && lcCard.parentElement !== lcParking) {
+    lcParking.appendChild(lcCard);
   }
 
   root.innerHTML = `
@@ -4596,6 +4611,12 @@ function renderLifeProgressDashboard() {
     </div>
     ${drawerHtml}
   `;
+
+  // 若立业抽屉已展开，将修学进度游标卡片归位嵌入立业抽屉内部
+  const lcHost = root.querySelector('#learningCursorsHostSlot');
+  if (lcCard && lcHost) {
+    lcHost.appendChild(lcCard);
+  }
 
   // 绑定顶层自定义改名（仅存本地与云盘JSON）
   const nsTitle = root.querySelector('#btnEditNorthStarName');
@@ -4692,12 +4713,33 @@ function renderLifeProgressDashboard() {
   });
 }
 
+function getStressNumericScore(body) {
+  if (!body) return null;
+  if (body.stressScore && !isNaN(Number(body.stressScore))) return Number(body.stressScore);
+  const s = String(body.stress || '').trim();
+  if (!s) return null;
+  const m = s.match(/^([1-5])\b/);
+  if (m) return parseInt(m[1], 10);
+  if (s.includes('无明显波澜')) return 4;
+  if (s.includes('遇事发紧')) return 2;
+  if (s.includes('陷入焦虑')) return 1;
+  return null;
+}
+
 if (typeof window._analyticsState === 'undefined') {
   window._analyticsState = {
     rangeDays: 7,
+    singleDate: null,
     excludeSleep: true,
     excludeSunday: false,
-    dailyChartMode: 'stacked'
+    dailyChartMode: 'stacked',
+    collapsedCards: {},
+    sleepDays: 7,
+    sleepSeries: { bedtime: true, wake: true, duration: true },
+    wellbeingDays: 7,
+    wellbeingSeries: { energy: true, stress: true, posture: true },
+    multiCatDays: 7,
+    multiCatSelected: null
   };
 }
 
@@ -4706,10 +4748,28 @@ function isSleepCategoryObj(cat) {
   return cat.id === 'sleep' || (cat.name && cat.name.includes('睡眠'));
 }
 
+function shiftDateStr(dateStr, deltaDays) {
+  const parts = dateStr.split('-').map(Number);
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  d.setDate(d.getDate() + deltaDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function formatSingleDateDisplay(dateStr) {
+  const parts = dateStr.split('-').map(Number);
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  const wds = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const today = getTodayString();
+  const yest = shiftDateStr(today, -1);
+  const tag = dateStr === today ? ' (今日)' : (dateStr === yest ? ' (昨天)' : '');
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${wds[d.getDay()]}${tag}`;
+}
+
 function getAnalyticsDateList(rangeDays, excludeSunday) {
   const list = [];
   if (rangeDays === 1) {
-    const dStr = (state && state.currentDate) ? state.currentDate : getTodayString();
+    const dStr = window._analyticsState.singleDate || (state && state.currentDate) || getTodayString();
+    window._analyticsState.singleDate = dStr;
     const parts = dStr.split('-').map(Number);
     const d = new Date(parts[0], parts[1] - 1, parts[2]);
     list.push({ dateStr: dStr, label: `${d.getMonth() + 1}/${d.getDate()}`, isSunday: d.getDay() === 0 });
@@ -4733,8 +4793,34 @@ function bindAnalyticsControlsOnce() {
     rangeGroup.querySelectorAll('.analytics-seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         window._analyticsState.rangeDays = parseInt(btn.dataset.range, 10) || 7;
+        if (window._analyticsState.rangeDays === 1 && !window._analyticsState.singleDate) {
+          window._analyticsState.singleDate = (state && state.currentDate) ? state.currentDate : getTodayString();
+        }
         renderAnalyticsStudio();
       });
+    });
+  }
+
+  const prevDayBtn = document.getElementById('btnAnalyticsPrevDay');
+  if (prevDayBtn && !prevDayBtn.dataset.bound) {
+    prevDayBtn.dataset.bound = '1';
+    prevDayBtn.addEventListener('click', () => {
+      const cur = window._analyticsState.singleDate || getTodayString();
+      window._analyticsState.singleDate = shiftDateStr(cur, -1);
+      renderAnalyticsStudio();
+    });
+  }
+
+  const nextDayBtn = document.getElementById('btnAnalyticsNextDay');
+  if (nextDayBtn && !nextDayBtn.dataset.bound) {
+    nextDayBtn.dataset.bound = '1';
+    nextDayBtn.addEventListener('click', () => {
+      const cur = window._analyticsState.singleDate || getTodayString();
+      const today = getTodayString();
+      if (cur < today) {
+        window._analyticsState.singleDate = shiftDateStr(cur, 1);
+        renderAnalyticsStudio();
+      }
     });
   }
 
@@ -4760,12 +4846,47 @@ function bindAnalyticsControlsOnce() {
   if (modeGroup && !modeGroup.dataset.bound) {
     modeGroup.dataset.bound = '1';
     modeGroup.querySelectorAll('.mini-seg-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
         window._analyticsState.dailyChartMode = btn.dataset.mode || 'stacked';
         renderAnalyticsStudio();
       });
     });
   }
+
+  // 各分析卡片折叠开关（点标题栏或▾按钮）
+  document.querySelectorAll('#tab-trends .analytics-card').forEach(card => {
+    const cid = card.dataset.cardId;
+    const head = card.querySelector('.analytics-collapsible-head');
+    if (head && !head.dataset.bound) {
+      head.dataset.bound = '1';
+      head.addEventListener('click', (e) => {
+        if (e.target.closest('.analytics-mini-seg')) return;
+        const isCol = !window._analyticsState.collapsedCards[cid];
+        window._analyticsState.collapsedCards[cid] = isCol;
+        card.classList.toggle('collapsed', isCol);
+        const btn = card.querySelector('.analytics-collapse-btn');
+        if (btn) btn.textContent = isCol ? '▸' : '▾';
+      });
+    }
+  });
+
+  // 独立天数分段器（睡眠 / 身心5分 / 多类别对比）
+  const bindDaysGroup = (elId, stateKey, renderFn) => {
+    const grp = document.getElementById(elId);
+    if (grp && !grp.dataset.bound) {
+      grp.dataset.bound = '1';
+      grp.querySelectorAll('.chart-day-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          window._analyticsState[stateKey] = parseInt(btn.dataset.days, 10) || 7;
+          renderFn();
+        });
+      });
+    }
+  };
+  bindDaysGroup('sleepDaysGroup', 'sleepDays', () => renderSleepRhythmChart());
+  bindDaysGroup('wellbeingDaysGroup', 'wellbeingDays', () => renderWellbeingScoreChart());
+  bindDaysGroup('multiCatDaysGroup', 'multiCatDays', () => renderMultiCatTrendChart());
 }
 
 function renderCategoryRanking(dateList, excludeSleep) {
@@ -5122,88 +5243,336 @@ function renderDailyStructureChart(dateList, excludeSleep, mode) {
   });
 }
 
-function renderEnergyFocusChart(excludeSunday) {
-  const ctx = document.getElementById('trendEnergyFocusChart');
+function formatClockHourDecimal(val) {
+  if (val === null || val === undefined || isNaN(val)) return '-';
+  let h = Math.floor(val);
+  const m = Math.round((val - h) * 60);
+  const prefix = h >= 24 ? '次日' : '';
+  h = h % 24;
+  return `${prefix}${String(h).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
+function renderSleepRhythmChart() {
+  const ctx = document.getElementById('trendSleepChart');
+  const pillsBox = document.getElementById('sleepSeriesPills');
   if (!ctx) return;
 
-  const dateList = getAnalyticsDateList(14, excludeSunday);
-  const labels = dateList.map(d => d.label);
-  const sleepHours = [];
-  const focusHours = [];
-  const energyScores = [];
-
-  dateList.forEach(({ dateStr }) => {
-    let sMin = 0;
-    let fMin = 0;
-    (state.records[dateStr] || []).forEach(r => {
-      const cat = state.categories.find(c => c.id === r.category);
-      if (!cat) return;
-      const rootCat = cat.parentId ? (state.categories.find(p => p.id === cat.parentId) || cat) : cat;
-      const dur = getDurationMinutes(r.start, r.end);
-      if (isSleepCategoryObj(rootCat)) sMin += dur;
-      if (cat.isProductive || rootCat.isProductive) fMin += dur;
-    });
-    sleepHours.push(sMin > 0 ? Number((sMin / 60).toFixed(1)) : null);
-    focusHours.push(Number((fMin / 60).toFixed(1)));
-    const bs = state.bodyState ? state.bodyState[dateStr] : null;
-    energyScores.push(bs && bs.energy ? Number(bs.energy) : null);
+  const st = window._analyticsState;
+  document.querySelectorAll('#sleepDaysGroup .chart-day-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.days, 10) === st.sleepDays);
   });
 
-  if (state.charts.energyFocus) {
-    state.charts.energyFocus.destroy();
+  const seriesMeta = [
+    { key: 'bedtime', label: '🌙 入睡时刻', color: '#6366F1' },
+    { key: 'wake', label: '☀️ 醒来时刻', color: '#F59E0B' },
+    { key: 'duration', label: '⏳ 睡眠时长 (h)', color: '#10B981' }
+  ];
+
+  if (pillsBox) {
+    pillsBox.innerHTML = seriesMeta.map(m => {
+      const on = st.sleepSeries[m.key] !== false;
+      return `<button type="button" class="series-pill-btn ${on ? 'active' : ''}" data-skey="${m.key}" style="${on ? `border-color:${m.color};background:${m.color}16;color:${m.color};` : ''}">${m.label}</button>`;
+    }).join('');
+    pillsBox.querySelectorAll('.series-pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.skey;
+        st.sleepSeries[k] = !st.sleepSeries[k];
+        renderSleepRhythmChart();
+      });
+    });
   }
 
-  state.charts.energyFocus = new Chart(ctx, {
+  const dateList = getAnalyticsDateList(st.sleepDays, st.excludeSunday);
+  const labels = dateList.map(d => d.label);
+  const bedData = [];
+  const wakeData = [];
+  const durData = [];
+
+  dateList.forEach(({ dateStr }) => {
+    const prevStr = shiftDateStr(dateStr, -1);
+    const todaySleeps = (state.records[dateStr] || []).filter(r => {
+      const cat = state.categories.find(c => c.id === r.category);
+      const root = cat && cat.parentId ? (state.categories.find(p => p.id === cat.parentId) || cat) : cat;
+      return isSleepCategoryObj(root);
+    });
+    const prevSleeps = (state.records[prevStr] || []).filter(r => {
+      const cat = state.categories.find(c => c.id === r.category);
+      const root = cat && cat.parentId ? (state.categories.find(p => p.id === cat.parentId) || cat) : cat;
+      return isSleepCategoryObj(root);
+    });
+
+    // 醒来时刻：今日 03:00~13:00 结束的睡眠段取最晚
+    let wakeHour = null;
+    const morningSleeps = todaySleeps.filter(r => {
+      const e = timeToMinutes(r.end);
+      return e >= 180 && e <= 780;
+    });
+    if (morningSleeps.length > 0) {
+      const latestEnd = Math.max(...morningSleeps.map(r => timeToMinutes(r.end)));
+      wakeHour = Number((latestEnd / 60).toFixed(2));
+    }
+
+    // 入睡时刻：优先前一天 >=19:00 的睡眠起点，否则今日 <06:00 的睡眠起点（加24h连续）
+    let bedHour = null;
+    const prevEve = prevSleeps.filter(r => timeToMinutes(r.start) >= 1140);
+    if (prevEve.length > 0) {
+      const earliestStart = Math.min(...prevEve.map(r => timeToMinutes(r.start)));
+      bedHour = Number((earliestStart / 60).toFixed(2));
+    } else {
+      const earlyToday = todaySleeps.filter(r => timeToMinutes(r.start) < 360);
+      if (earlyToday.length > 0) {
+        const earliestStart = Math.min(...earlyToday.map(r => timeToMinutes(r.start)));
+        bedHour = Number((24 + earliestStart / 60).toFixed(2));
+      }
+    }
+
+    let totalSleepMin = 0;
+    todaySleeps.forEach(r => { totalSleepMin += getDurationMinutes(r.start, r.end); });
+
+    bedData.push(bedHour);
+    wakeData.push(wakeHour);
+    durData.push(totalSleepMin > 0 ? Number((totalSleepMin / 60).toFixed(1)) : null);
+  });
+
+  if (state.charts.sleepRhythm) state.charts.sleepRhythm.destroy();
+
+  const datasets = [];
+  if (st.sleepSeries.bedtime) {
+    datasets.push({ label: '入睡', data: bedData, borderColor: '#6366F1', backgroundColor: '#FFFFFF', tension: 0.35, spanGaps: true, borderWidth: 2.5, pointRadius: 4, yAxisID: 'yTime' });
+  }
+  if (st.sleepSeries.wake) {
+    datasets.push({ label: '醒来', data: wakeData, borderColor: '#F59E0B', backgroundColor: '#FFFFFF', tension: 0.35, spanGaps: true, borderWidth: 2.5, pointRadius: 4, yAxisID: 'yTime' });
+  }
+  if (st.sleepSeries.duration) {
+    datasets.push({ label: '时长(h)', data: durData, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.12)', fill: true, tension: 0.35, spanGaps: true, borderWidth: 2.5, pointRadius: 3.5, yAxisID: 'yDur' });
+  }
+
+  state.charts.sleepRhythm = new Chart(ctx, {
     type: 'line',
-    data: {
-      labels,
-      datasets: [
-        {
-          label: '💻 专注 (h)',
-          data: focusHours,
-          borderColor: '#4F46E5',
-          backgroundColor: 'rgba(79, 70, 229, 0.10)',
-          fill: true,
-          tension: 0.36,
-          borderWidth: 2.5,
-          pointRadius: 3,
-          yAxisID: 'y'
-        },
-        {
-          label: '😴 睡眠 (h)',
-          data: sleepHours,
-          borderColor: '#94A3B8',
-          borderDash: [5, 4],
-          tension: 0.36,
-          spanGaps: true,
-          borderWidth: 2,
-          pointRadius: 2.5,
-          yAxisID: 'y'
-        },
-        {
-          label: '⚡ 晨起精力 (1~5分)',
-          data: energyScores,
-          borderColor: '#F59E0B',
-          backgroundColor: '#FFFFFF',
-          tension: 0.36,
-          spanGaps: true,
-          borderWidth: 2.5,
-          pointRadius: 3.5,
-          yAxisID: 'y1'
-        }
-      ]
-    },
+    data: { labels, datasets },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
+      interaction: { mode: 'point', intersect: true },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(15, 23, 42, 0.9)',
+          padding: 8,
+          cornerRadius: 8,
+          callbacks: {
+            title: () => '',
+            label: (item) => {
+              if (item.dataset.yAxisID === 'yTime') {
+                return ` ${item.label} ${item.dataset.label}：${formatClockHourDecimal(item.raw)}`;
+              }
+              return ` ${item.label} 睡眠时长：${item.raw}h`;
+            }
+          }
+        }
+      },
       scales: {
         x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 9 }, maxTicksLimit: 8 } },
-        y: { type: 'linear', position: 'left', beginAtZero: true, grid: { color: 'rgba(148,163,184,0.14)', borderDash: [4, 4] }, border: { display: false }, ticks: { font: { size: 10 } } },
-        y1: { type: 'linear', position: 'right', min: 0, max: 5.5, grid: { display: false }, border: { display: false }, ticks: { stepSize: 1, font: { size: 10 }, color: '#D97706' } }
-      },
+        yTime: {
+          type: 'linear', position: 'left',
+          display: st.sleepSeries.bedtime || st.sleepSeries.wake,
+          grid: { color: 'rgba(148,163,184,0.14)', borderDash: [4, 4] }, border: { display: false },
+          ticks: { font: { size: 9 }, callback: (v) => formatClockHourDecimal(v) }
+        },
+        yDur: {
+          type: 'linear', position: 'right', min: 0, max: 12,
+          display: st.sleepSeries.duration,
+          grid: { display: false }, border: { display: false },
+          ticks: { font: { size: 9 }, color: '#059669', callback: (v) => `${v}h` }
+        }
+      }
+    }
+  });
+}
+
+function renderWellbeingScoreChart() {
+  const ctx = document.getElementById('trendWellbeingChart');
+  const pillsBox = document.getElementById('wellbeingSeriesPills');
+  if (!ctx) return;
+
+  const st = window._analyticsState;
+  document.querySelectorAll('#wellbeingDaysGroup .chart-day-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.days, 10) === st.wellbeingDays);
+  });
+
+  const seriesMeta = [
+    { key: 'energy', label: '⚡ 晨起精力', color: '#F59E0B' },
+    { key: 'stress', label: '🌊 情绪稳定度', color: '#8B5CF6' },
+    { key: 'posture', label: '🩻 脊柱体态', color: '#10B981' }
+  ];
+
+  if (pillsBox) {
+    pillsBox.innerHTML = seriesMeta.map(m => {
+      const on = st.wellbeingSeries[m.key] !== false;
+      return `<button type="button" class="series-pill-btn ${on ? 'active' : ''}" data-skey="${m.key}" style="${on ? `border-color:${m.color};background:${m.color}16;color:${m.color};` : ''}">${m.label}</button>`;
+    }).join('');
+    pillsBox.querySelectorAll('.series-pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.skey;
+        st.wellbeingSeries[k] = !st.wellbeingSeries[k];
+        renderWellbeingScoreChart();
+      });
+    });
+  }
+
+  const dateList = getAnalyticsDateList(st.wellbeingDays, st.excludeSunday);
+  const labels = dateList.map(d => d.label);
+  const energyData = [];
+  const stressData = [];
+  const postureData = [];
+
+  dateList.forEach(({ dateStr }) => {
+    const bs = state.bodyState ? state.bodyState[dateStr] : null;
+    energyData.push(bs && bs.energy ? Number(bs.energy) : null);
+    stressData.push(getStressNumericScore(bs));
+    postureData.push(bs && bs.postureScore ? Number(bs.postureScore) : null);
+  });
+
+  if (state.charts.wellbeing) state.charts.wellbeing.destroy();
+
+  const datasets = [];
+  if (st.wellbeingSeries.energy) {
+    datasets.push({ label: '晨起精力', data: energyData, borderColor: '#F59E0B', backgroundColor: '#FFFFFF', tension: 0.35, spanGaps: true, borderWidth: 2.5, pointRadius: 4 });
+  }
+  if (st.wellbeingSeries.stress) {
+    datasets.push({ label: '情绪稳定度', data: stressData, borderColor: '#8B5CF6', backgroundColor: '#FFFFFF', tension: 0.35, spanGaps: true, borderWidth: 2.5, pointRadius: 4 });
+  }
+  if (st.wellbeingSeries.posture) {
+    datasets.push({ label: '脊柱体态', data: postureData, borderColor: '#10B981', backgroundColor: '#FFFFFF', tension: 0.35, spanGaps: true, borderWidth: 2.5, pointRadius: 4 });
+  }
+
+  state.charts.wellbeing = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'point', intersect: true },
       plugins: {
-        legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, font: { size: 10 } } }
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(15, 23, 42, 0.9)',
+          padding: 8,
+          cornerRadius: 8,
+          callbacks: {
+            title: () => '',
+            label: (item) => ` ${item.label} ${item.dataset.label}：${item.raw} / 5 分`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 9 }, maxTicksLimit: 8 } },
+        y: { min: 0.5, max: 5.5, grid: { color: 'rgba(148,163,184,0.14)', borderDash: [4, 4] }, border: { display: false }, ticks: { stepSize: 1, font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+function renderMultiCatTrendChart() {
+  const ctx = document.getElementById('trendMultiCatChart');
+  const pillsBox = document.getElementById('multiCatSeriesPills');
+  if (!ctx) return;
+
+  const st = window._analyticsState;
+  document.querySelectorAll('#multiCatDaysGroup .chart-day-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.days, 10) === st.multiCatDays);
+  });
+
+  // 构建可选类别胶囊：专注总计 + 刷手机/摸鱼 + 所有非睡眠一级大类
+  const topCats = state.categories.filter(c => !c.parentId && !isSleepCategoryObj(c));
+  const options = [
+    { id: '__focus__', label: '💻 专注总计', color: '#4F46E5' },
+    ...topCats.map(c => ({ id: c.id, label: `${c.icon || '📌'} ${c.name}`, color: c.color }))
+  ];
+
+  if (!Array.isArray(st.multiCatSelected) || st.multiCatSelected.length === 0) {
+    const defaults = ['__focus__'];
+    const studyCat = topCats.find(c => c.name.includes('学习')) || topCats[0];
+    const medCat = topCats.find(c => c.name.includes('冥想'));
+    if (studyCat) defaults.push(studyCat.id);
+    if (medCat) defaults.push(medCat.id);
+    st.multiCatSelected = defaults;
+  }
+
+  if (pillsBox) {
+    pillsBox.innerHTML = options.map(opt => {
+      const on = st.multiCatSelected.includes(opt.id);
+      return `<button type="button" class="series-pill-btn ${on ? 'active' : ''}" data-cid="${opt.id}" style="${on ? `border-color:${opt.color};background:${opt.color}16;color:${opt.color};` : ''}">${escapeHtml(opt.label)}</button>`;
+    }).join('');
+    pillsBox.querySelectorAll('.series-pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.cid;
+        const idx = st.multiCatSelected.indexOf(cid);
+        if (idx >= 0) {
+          if (st.multiCatSelected.length > 1) st.multiCatSelected.splice(idx, 1);
+        } else {
+          st.multiCatSelected.push(cid);
+        }
+        renderMultiCatTrendChart();
+      });
+    });
+  }
+
+  const dateList = getAnalyticsDateList(st.multiCatDays, st.excludeSunday);
+  const labels = dateList.map(d => d.label);
+
+  const datasets = st.multiCatSelected.map(cid => {
+    const meta = options.find(o => o.id === cid);
+    if (!meta) return null;
+    const data = dateList.map(({ dateStr }) => {
+      let mins = 0;
+      (state.records[dateStr] || []).forEach(r => {
+        const rc = state.categories.find(c => c.id === r.category);
+        if (!rc) return;
+        const rootCat = rc.parentId ? (state.categories.find(p => p.id === rc.parentId) || rc) : rc;
+        if (cid === '__focus__') {
+          if (rc.isProductive || rootCat.isProductive) mins += getDurationMinutes(r.start, r.end);
+        } else if (rootCat.id === cid) {
+          mins += getDurationMinutes(r.start, r.end);
+        }
+      });
+      return Number((mins / 60).toFixed(1));
+    });
+    return {
+      label: meta.label,
+      data,
+      borderColor: meta.color,
+      backgroundColor: '#FFFFFF',
+      tension: 0.35,
+      borderWidth: 2.5,
+      pointRadius: 3.5
+    };
+  }).filter(Boolean);
+
+  if (state.charts.multiCat) state.charts.multiCat.destroy();
+
+  state.charts.multiCat = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'point', intersect: true },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(15, 23, 42, 0.9)',
+          padding: 8,
+          cornerRadius: 8,
+          callbacks: {
+            title: () => '',
+            label: (item) => ` ${item.label} ${item.dataset.label}：${item.raw}h`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 9 }, maxTicksLimit: 8 } },
+        y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.14)', borderDash: [4, 4] }, border: { display: false }, ticks: { font: { size: 10 }, callback: (v) => `${v}h` } }
       }
     }
   });
@@ -5217,6 +5586,22 @@ function renderAnalyticsStudio() {
   document.querySelectorAll('#analyticsRangeGroup .analytics-seg-btn').forEach(btn => {
     btn.classList.toggle('active', parseInt(btn.dataset.range, 10) === st.rangeDays);
   });
+
+  // 单日日期切换条显隐与刷新
+  const singleBar = document.getElementById('analyticsSingleDateBar');
+  const singleLbl = document.getElementById('analyticsSingleDateLabel');
+  const nextDayBtn = document.getElementById('btnAnalyticsNextDay');
+  if (singleBar) {
+    singleBar.style.display = st.rangeDays === 1 ? 'flex' : 'none';
+  }
+  const dateList = getAnalyticsDateList(st.rangeDays, st.excludeSunday);
+  if (singleLbl && st.rangeDays === 1 && dateList[0]) {
+    singleLbl.textContent = formatSingleDateDisplay(dateList[0].dateStr);
+  }
+  if (nextDayBtn && st.rangeDays === 1 && dateList[0]) {
+    nextDayBtn.disabled = dateList[0].dateStr >= getTodayString();
+  }
+
   const sleepBtn = document.getElementById('btnToggleExcludeSleep');
   if (sleepBtn) sleepBtn.classList.toggle('active', st.excludeSleep);
   const sunBtn = document.getElementById('btnToggleExcludeSunday');
@@ -5225,7 +5610,6 @@ function renderAnalyticsStudio() {
     btn.classList.toggle('active', btn.dataset.mode === st.dailyChartMode);
   });
 
-  const dateList = getAnalyticsDateList(st.rangeDays, st.excludeSunday);
   const rangeSummary = document.getElementById('analyticsRangeSummary');
   if (rangeSummary) {
     const label = st.rangeDays === 1 ? '单日' : `近 ${st.rangeDays} 天`;
@@ -5236,7 +5620,9 @@ function renderAnalyticsStudio() {
   renderSubCategoryBreakdown(dateList);
   renderHourlyRhythmGrid(dateList, st.excludeSleep);
   renderDailyStructureChart(dateList, st.excludeSleep, st.dailyChartMode);
-  renderEnergyFocusChart(st.excludeSunday);
+  renderSleepRhythmChart();
+  renderWellbeingScoreChart();
+  renderMultiCatTrendChart();
 }
 
 function renderTrendsTab() {
@@ -5548,9 +5934,9 @@ function generateFullZhixingMarkdown(dateStr) {
   sections.push(`- **整日身心状态与症状**：${sympText}`);
   sections.push('');
   sections.push('### 2. 情绪耐受度');
-  const stressOpts = ["无明显波澜", "遇事发紧/心慌", "陷入焦虑退缩"];
-  const stressBoxes = stressOpts.map(opt => `[${body.stress === opt ? 'x' : ' '}] ${opt}`).join(' ');
-  sections.push(`- **今日应激**：${stressBoxes}`);
+  const sScore = getStressNumericScore(body);
+  const stressText = sScore ? `${sScore} / 5 分（${body.stress || ''}）`.replace('（）', '') : (body.stress || '___ / 5 分');
+  sections.push(`- **情绪稳定度**：${stressText}`);
   sections.push(`- **平复时差**：${body.recoverMinutes !== undefined && body.recoverMinutes !== null && String(body.recoverMinutes).trim() !== '' ? body.recoverMinutes + ' 分钟（觉察并深呼吸/冥想后回神的速度）' : '___ 分钟'}`);
   const stressDetailText = (inputStressDetailNotes && dateStr === state.currentDate) ? inputStressDetailNotes.value.trim() : (body.stressDetailNotes ? body.stressDetailNotes.trim() : '');
   sections.push(`- **具体过程**：${stressDetailText}`);
@@ -5962,6 +6348,7 @@ const StateMerger = {
           energy: lDay.energy || cDay.energy,
           nose: lDay.nose || cDay.nose,
           postureScore: lDay.postureScore || cDay.postureScore,
+          stressScore: lDay.stressScore || cDay.stressScore,
           stress: lDay.stress || cDay.stress,
           recoverMinutes: (lDay.recoverMinutes !== undefined && lDay.recoverMinutes !== null && lDay.recoverMinutes !== '') ? lDay.recoverMinutes : cDay.recoverMinutes,
           bodySymptomNotes: (lDay.bodySymptomNotes && lDay.bodySymptomNotes.length >= (cDay.bodySymptomNotes || '').length) ? lDay.bodySymptomNotes : (cDay.bodySymptomNotes || lDay.bodySymptomNotes || ''),

@@ -1,10 +1,10 @@
 // Service Worker for TimeMirror - Network First Strategy
-const CACHE_NAME = 'timemirror-v220-analytics-studio';
+const CACHE_NAME = 'timemirror-v230-sleep-wellbeing-multicat';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=2.2.0',
-  './app.js?v=2.2.0',
+  './style.css?v=2.3.0',
+  './app.js?v=2.3.0',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

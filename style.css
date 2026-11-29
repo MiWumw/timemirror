@@ -3609,3 +3609,128 @@ body {
   text-align: center;
   padding: 8px;
 }
+
+/* 📅 V2.3.0 单日切换条 · 卡片可折叠 · 大号图例胶囊与天数分段器 */
+.analytics-single-date-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  border-radius: 12px;
+  padding: 5px 8px;
+}
+
+.analytics-day-step-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  color: #334155;
+  font-size: 0.76rem;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.analytics-day-step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.analytics-day-label {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #1E293B;
+}
+
+.analytics-collapsible-head {
+  cursor: pointer;
+  user-select: none;
+}
+
+.analytics-head-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.analytics-collapse-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  color: #475569;
+  font-size: 0.9rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.analytics-card.collapsed .analytics-card-header {
+  margin-bottom: 0;
+}
+
+.analytics-card.collapsed .analytics-card-body {
+  display: none;
+}
+
+.chart-toolbar-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+.chart-days-seg {
+  display: inline-flex;
+  background: #F1F5F9;
+  padding: 3px;
+  border-radius: 10px;
+  gap: 3px;
+}
+
+.chart-day-btn {
+  min-height: 30px;
+  padding: 4px 10px;
+  border: none;
+  background: transparent;
+  color: #64748B;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.chart-day-btn.active {
+  background: #FFFFFF;
+  color: #1D4ED8;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+.chart-series-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.series-pill-btn {
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 99px;
+  border: 1.5px solid #E2E8F0;
+  background: #F8FAFC;
+  color: #64748B;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s, background 0.15s, border-color 0.15s;
+}
+
+.series-pill-btn:active {
+  transform: scale(0.95);
+}

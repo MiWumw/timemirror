@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.2.0">
+  <link rel="stylesheet" href="style.css?v=2.3.0">
   <!-- Chart.js for smooth interactive data visualisations (Offline bundled) -->
   <script src="chart.umd.min.js"></script>
 </head>
@@ -24,7 +24,7 @@
       <div class="header-top">
         <div class="brand-title">
           <span>🪞 时镜</span>
-          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.2.0</span>
+          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.3.0</span>
         </div>
         <div class="date-navigator">
           <button id="prevDateBtn" class="date-nav-btn" title="前一天">◀</button>
@@ -220,13 +220,15 @@
 
           <div class="body-state-row" style="margin-top: 6px;">
             <div class="body-state-label">
-              <span>🌊 情绪应激与回神</span>
+              <span>🌊 情绪应激与稳定度（5分制）</span>
               <span id="labelStressState" style="color: #D97706; font-weight: 700;">-</span>
             </div>
             <div class="chip-group" id="groupStressState">
-              <button type="button" class="chip-btn stress-btn" data-type="stress" data-val="无明显波澜">无明显波澜 🍃</button>
-              <button type="button" class="chip-btn stress-btn" data-type="stress" data-val="遇事发紧/心慌">遇事发紧 ⚡</button>
-              <button type="button" class="chip-btn stress-btn" data-type="stress" data-val="陷入焦虑退缩">陷入焦虑 🌧️</button>
+              <button type="button" class="chip-btn stress-btn" data-score="1" data-val="1 陷入焦虑 🌧️">1 焦虑 🌧️</button>
+              <button type="button" class="chip-btn stress-btn" data-score="2" data-val="2 遇事发紧 ⚡">2 发紧 ⚡</button>
+              <button type="button" class="chip-btn stress-btn" data-score="3" data-val="3 平稳如常 🌿">3 平稳 🌿</button>
+              <button type="button" class="chip-btn stress-btn" data-score="4" data-val="4 柔和松弛 🍃">4 松弛 🍃</button>
+              <button type="button" class="chip-btn stress-btn" data-score="5" data-val="5 澄明喜悦 ✨">5 澄明 ✨</button>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
               <span style="font-size: 0.72rem; color: #065F46; font-weight: 600;">平复时差：</span>
@@ -377,29 +379,31 @@
 
     <!-- TAB 3: 趋势洞察 (Trends & V2.0.0 全景阶段图谱) -->
     <section id="tab-trends" class="tab-pane tab-content" style="display: none;">
-      <!-- 🌟 V2.0.0 全景阶段图谱 (L0 遇到猫咪 + L1 三大支柱 + 可编辑蓄水池) -->
+      <!-- 🌟 V2.3.0 全景阶段图谱 (L0 遇到猫咪 + L1 三大支柱抽屉，含立业修学游标) -->
       <div id="lifeProgressRootContainer"></div>
 
-      <!-- 📚 修学进度游标看板 (已整合迁入趋势洞察 · 立业维度) -->
-      <div class="zhixing-card" id="learningCursorsCard" style="border-left: 3px solid #3B82F6;">
-        <div class="zhixing-card-header">
-          <div class="zhixing-title">
-            <span>📚 修学进度游标（立业分科）</span>
-            <span id="learningCursorsBadge" class="auto-save-tag" style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;">四阶段独立追踪</span>
+      <!-- 📚 修学进度游标停靠区（立业抽屉展开时自动移入立业抽屉，收起时同步收起） -->
+      <div id="learningCursorsParking" style="display: none;">
+        <div class="zhixing-card" id="learningCursorsCard" style="border-left: 3px solid #3B82F6; margin-top: 10px;">
+          <div class="zhixing-card-header">
+            <div class="zhixing-title">
+              <span>📚 修学进度游标（立业分科）</span>
+              <span id="learningCursorsBadge" class="auto-save-tag" style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;">四阶段独立追踪</span>
+            </div>
+            <div class="zhixing-actions">
+              <button type="button" id="btnToggleAddCourse" class="zhixing-tool-btn" style="color: var(--primary); font-weight: 700;">+ 新增课程</button>
+              <button type="button" id="btnToggleArchivedCourses" class="zhixing-tool-btn" title="查看已学完归档的课程">📦 归档库</button>
+            </div>
           </div>
-          <div class="zhixing-actions">
-            <button type="button" id="btnToggleAddCourse" class="zhixing-tool-btn" style="color: var(--primary); font-weight: 700;">+ 新增课程</button>
-            <button type="button" id="btnToggleArchivedCourses" class="zhixing-tool-btn" title="查看已学完归档的课程">📦 归档库</button>
+          <div class="zhixing-desc">
+            新课看视频、旧课整笔记、碎片刷词卡，各阶段独立设总数与单位；点击「+ 新增」或卡片 ✏️ 可自由增删改与归档
           </div>
+          <div id="learningCursorsContainer"></div>
+          <div id="archivedCoursesContainer" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #CBD5E1;"></div>
         </div>
-        <div class="zhixing-desc">
-          新课看视频、旧课整笔记、碎片刷词卡，各阶段独立设总数与单位；点击「+ 新增」或卡片 ✏️ 可自由增删改与归档
-        </div>
-        <div id="learningCursorsContainer"></div>
-        <div id="archivedCoursesContainer" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #CBD5E1;"></div>
       </div>
 
-      <!-- 📊 V2.2.0 多维时间洞察工作室 (Analytics Studio) -->
+      <!-- 📊 V2.3.0 多维时间洞察工作室 (Analytics Studio) -->
       <div class="analytics-studio-bar">
         <div class="analytics-studio-head">
           <span class="analytics-studio-title">📊 多维时间洞察工作室</span>
@@ -407,9 +411,15 @@
         </div>
         <div class="analytics-controls-wrap">
           <div class="analytics-seg-group" id="analyticsRangeGroup">
-            <button type="button" class="analytics-seg-btn" data-range="1">今日</button>
+            <button type="button" class="analytics-seg-btn" data-range="1">单日</button>
             <button type="button" class="analytics-seg-btn active" data-range="7">近 7 天</button>
             <button type="button" class="analytics-seg-btn" data-range="30">近 30 天</button>
+          </div>
+          <!-- 单日日期切换条（选中「单日」时显示，可看昨天/前天等任意天） -->
+          <div id="analyticsSingleDateBar" class="analytics-single-date-bar" style="display: none;">
+            <button type="button" id="btnAnalyticsPrevDay" class="analytics-day-step-btn" title="前一天">◀ 前一天</button>
+            <span id="analyticsSingleDateLabel" class="analytics-day-label">11月29日 (今日)</span>
+            <button type="button" id="btnAnalyticsNextDay" class="analytics-day-step-btn" title="后一天">后一天 ▶</button>
           </div>
           <div class="analytics-toggle-group">
             <button type="button" id="btnToggleExcludeSleep" class="analytics-pill-toggle active" title="排除睡眠后，更真实看清清醒时间流向">😴 排除睡眠</button>
@@ -419,82 +429,175 @@
       </div>
 
       <!-- 维度 1：🏆 全类别耗时排行榜 -->
-      <div class="analytics-card">
-        <div class="analytics-card-header">
+      <div class="analytics-card" data-card-id="ranking">
+        <div class="analytics-card-header analytics-collapsible-head">
           <div>
             <div class="analytics-card-title">🏆 全类别耗时排行榜</div>
             <div class="analytics-card-sub" id="rankingSubText">按实际累计小时从高到低全量排序</div>
           </div>
-          <span id="rankingTotalBadge" class="analytics-kpi-pill">0.0h</span>
+          <div class="analytics-head-right">
+            <span id="rankingTotalBadge" class="analytics-kpi-pill">0.0h</span>
+            <button type="button" class="analytics-collapse-btn" title="展开/收起">▾</button>
+          </div>
         </div>
-        <div id="categoryRankingList" class="ranking-list-container"></div>
+        <div class="analytics-card-body">
+          <div id="categoryRankingList" class="ranking-list-container"></div>
+        </div>
       </div>
 
-      <!-- 维度 2：📚 二级细分构成拆解 -->
-      <div class="analytics-card">
-        <div class="analytics-card-header">
+      <!-- 维度 2：🔍 二级细分构成拆解 -->
+      <div class="analytics-card" data-card-id="subbreakdown">
+        <div class="analytics-card-header analytics-collapsible-head">
           <div>
             <div class="analytics-card-title">🔍 二级细分构成拆解</div>
             <div class="analytics-card-sub">看清每个大类内部的「输入 vs 输出」真实比例</div>
           </div>
+          <div class="analytics-head-right">
+            <button type="button" class="analytics-collapse-btn" title="展开/收起">▾</button>
+          </div>
         </div>
-        <div id="subCategoryBreakdownList" class="sub-breakdown-container"></div>
+        <div class="analytics-card-body">
+          <div id="subCategoryBreakdownList" class="sub-breakdown-container"></div>
+        </div>
       </div>
 
       <!-- 维度 3：⏰ 24 小时作息与节律热力图 -->
-      <div class="analytics-card">
-        <div class="analytics-card-header">
+      <div class="analytics-card" data-card-id="rhythm">
+        <div class="analytics-card-header analytics-collapsible-head">
           <div>
             <div class="analytics-card-title">⏰ 24 小时节律热力图</div>
-            <div class="analytics-card-sub">一眼定位你的「黄金专注期」与「高危刷手机时段」（点击色块看详情）</div>
+            <div class="analytics-card-sub">一眼定位「黄金专注期」与「高危刷手机时段」（点击色块看详情）</div>
+          </div>
+          <div class="analytics-head-right">
+            <button type="button" class="analytics-collapse-btn" title="展开/收起">▾</button>
           </div>
         </div>
-        <div id="hourlyRhythmGrid" class="hourly-rhythm-grid"></div>
-        <div id="hourlyRhythmDetail" class="hourly-rhythm-detail">点击上方任意小时格子查看该时段详细占比</div>
-        <div id="hourlyInsightsRow" class="hourly-insights-row"></div>
+        <div class="analytics-card-body">
+          <div id="hourlyRhythmGrid" class="hourly-rhythm-grid"></div>
+          <div id="hourlyRhythmDetail" class="hourly-rhythm-detail">点击上方任意小时格子查看该时段详细占比</div>
+          <div id="hourlyInsightsRow" class="hourly-insights-row"></div>
+        </div>
       </div>
 
       <!-- 维度 4：📊 每日时间结构全景（全类别堆叠 / 专注vs摸鱼） -->
-      <div class="analytics-card">
-        <div class="analytics-card-header" style="flex-wrap: wrap; gap: 10px;">
+      <div class="analytics-card" data-card-id="dailystructure">
+        <div class="analytics-card-header analytics-collapsible-head" style="flex-wrap: wrap; gap: 10px;">
           <div>
             <div class="analytics-card-title">📊 每日时间结构全景</div>
             <div class="analytics-card-sub">观察每天的时间块结构是否稳定、扎实</div>
           </div>
-          <div class="analytics-mini-seg" id="dailyChartModeGroup">
-            <button type="button" class="mini-seg-btn active" data-mode="stacked">🎨 全类别</button>
-            <button type="button" class="mini-seg-btn" data-mode="vs">⚔️ 专注/摸鱼</button>
+          <div class="analytics-head-right">
+            <div class="analytics-mini-seg" id="dailyChartModeGroup">
+              <button type="button" class="mini-seg-btn active" data-mode="stacked">🎨 全类别</button>
+              <button type="button" class="mini-seg-btn" data-mode="vs">⚔️ 专注/摸鱼</button>
+            </div>
+            <button type="button" class="analytics-collapse-btn" title="展开/收起">▾</button>
           </div>
         </div>
-        <div style="height: 250px; position: relative; margin-top: 6px;">
-          <canvas id="trendBarChart"></canvas>
+        <div class="analytics-card-body">
+          <div style="height: 250px; position: relative; margin-top: 6px;">
+            <canvas id="trendBarChart"></canvas>
+          </div>
         </div>
       </div>
 
-      <!-- 维度 5A：⚡ 睡眠 · 晨起精力 · 深度专注联动 -->
-      <div class="analytics-card">
-        <div class="analytics-card-header">
+      <!-- 维度 5A：😴 睡眠作息与时长曲线（入睡时刻 · 醒来时刻 · 睡眠时长） -->
+      <div class="analytics-card" data-card-id="sleep">
+        <div class="analytics-card-header analytics-collapsible-head">
           <div>
-            <div class="analytics-card-title">⚡ 睡眠 × 晨起精力 × 专注联动（近14天）</div>
-            <div class="analytics-card-sub">用数据验证睡眠质量与第二天专注产出的关联</div>
+            <div class="analytics-card-title">😴 睡眠作息与时长曲线</div>
+            <div class="analytics-card-sub">同屏看几点入睡、几点醒来与睡眠时长（支持自由切天数与开关维度）</div>
+          </div>
+          <div class="analytics-head-right">
+            <button type="button" class="analytics-collapse-btn" title="展开/收起">▾</button>
           </div>
         </div>
-        <div style="height: 230px; position: relative; margin-top: 6px;">
-          <canvas id="trendEnergyFocusChart"></canvas>
+        <div class="analytics-card-body">
+          <div class="chart-toolbar-row">
+            <div class="chart-days-seg" id="sleepDaysGroup">
+              <button type="button" class="chart-day-btn" data-days="3">3天</button>
+              <button type="button" class="chart-day-btn active" data-days="7">7天</button>
+              <button type="button" class="chart-day-btn" data-days="14">14天</button>
+              <button type="button" class="chart-day-btn" data-days="30">30天</button>
+            </div>
+          </div>
+          <div class="chart-series-pills" id="sleepSeriesPills"></div>
+          <div style="height: 230px; position: relative; margin-top: 8px;">
+            <canvas id="trendSleepChart"></canvas>
+          </div>
         </div>
       </div>
 
-      <!-- 维度 5B：⚖️ 现代体重走势视图 -->
-      <div class="analytics-card">
-        <div class="analytics-card-header">
+      <!-- 维度 5B：🧠 身心 5 分制状态趋势（晨起精力 · 情绪稳定度 · 脊柱体态） -->
+      <div class="analytics-card" data-card-id="wellbeing">
+        <div class="analytics-card-header analytics-collapsible-head">
+          <div>
+            <div class="analytics-card-title">🧠 身心 5 分制状态曲线</div>
+            <div class="analytics-card-sub">晨起精力、情绪稳定度、脊柱体态统一 1~5 分同屏对照</div>
+          </div>
+          <div class="analytics-head-right">
+            <button type="button" class="analytics-collapse-btn" title="展开/收起">▾</button>
+          </div>
+        </div>
+        <div class="analytics-card-body">
+          <div class="chart-toolbar-row">
+            <div class="chart-days-seg" id="wellbeingDaysGroup">
+              <button type="button" class="chart-day-btn" data-days="3">3天</button>
+              <button type="button" class="chart-day-btn active" data-days="7">7天</button>
+              <button type="button" class="chart-day-btn" data-days="14">14天</button>
+              <button type="button" class="chart-day-btn" data-days="30">30天</button>
+            </div>
+          </div>
+          <div class="chart-series-pills" id="wellbeingSeriesPills"></div>
+          <div style="height: 220px; position: relative; margin-top: 8px;">
+            <canvas id="trendWellbeingChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 维度 5C：📈 多类别自由趋势对比曲线（专注 / 学习 / 冥想 / 运动等自由多选） -->
+      <div class="analytics-card" data-card-id="multicat">
+        <div class="analytics-card-header analytics-collapsible-head">
+          <div>
+            <div class="analytics-card-title">📈 多类别自由趋势对比</div>
+            <div class="analytics-card-sub">点选下方胶囊自由叠加专注、学习、冥想、摸鱼等每日耗时曲线</div>
+          </div>
+          <div class="analytics-head-right">
+            <button type="button" class="analytics-collapse-btn" title="展开/收起">▾</button>
+          </div>
+        </div>
+        <div class="analytics-card-body">
+          <div class="chart-toolbar-row">
+            <div class="chart-days-seg" id="multiCatDaysGroup">
+              <button type="button" class="chart-day-btn" data-days="3">3天</button>
+              <button type="button" class="chart-day-btn active" data-days="7">7天</button>
+              <button type="button" class="chart-day-btn" data-days="14">14天</button>
+              <button type="button" class="chart-day-btn" data-days="30">30天</button>
+            </div>
+          </div>
+          <div class="chart-series-pills" id="multiCatSeriesPills"></div>
+          <div style="height: 235px; position: relative; margin-top: 8px;">
+            <canvas id="trendMultiCatChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 维度 5D：⚖️ 现代体重走势视图 -->
+      <div class="analytics-card" data-card-id="weight">
+        <div class="analytics-card-header analytics-collapsible-head">
           <div>
             <div class="analytics-card-title">⚖️ 体重趋势与代谢晴雨表（近30天）</div>
             <div class="analytics-card-sub">自适应缩放区间，微小变化也清晰可见</div>
           </div>
+          <div class="analytics-head-right">
+            <button type="button" class="analytics-collapse-btn" title="展开/收起">▾</button>
+          </div>
         </div>
-        <div id="weightKpiRow" class="weight-kpi-row"></div>
-        <div style="height: 225px; position: relative; margin-top: 8px;">
-          <canvas id="trendWeightChart"></canvas>
+        <div class="analytics-card-body">
+          <div id="weightKpiRow" class="weight-kpi-row"></div>
+          <div style="height: 225px; position: relative; margin-top: 8px;">
+            <canvas id="trendWeightChart"></canvas>
+          </div>
         </div>
       </div>
 
@@ -576,8 +679,8 @@
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: #F1F5F9; padding: 10px 12px; border-radius: var(--radius-md);">
           <div>
-            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.2.0 (多维时间洞察工作室版)</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261129 · 全类别耗时排行、排除周日/睡眠开关、二级拆解、24h节律热力图、全类别堆叠与现代体重曲线</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.3.0 (睡眠作息 × 5分情绪 × 自由曲线版)</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261129 · 修学游标归入立业抽屉、单日任意切日、分析卡可折叠、睡眠入睡/醒来曲线、5分情绪与多类别自由对比</div>
           </div>
           <button id="btnOpenChangelog" class="gap-add-btn" style="padding: 6px 14px;">
             查看更新日志
@@ -807,12 +910,29 @@
         </div>
 
             <div class="changelog-timeline">
-    <!-- v2.2.0 Current -->
+    <!-- v2.3.0 Current -->
     <div class="changelog-card current">
       <div class="changelog-header">
         <div class="changelog-version">
+          <span>v2.3.0</span>
+          <span class="brand-badge" style="font-size: 0.65rem;">睡眠作息 × 5分情绪 × 自由多类别曲线版</span>
+        </div>
+        <span class="changelog-date">2026-11-29</span>
+      </div>
+      <ul class="changelog-list">
+        <li><b>📚 修学游标归位「立业」抽屉</b>：收起三大支柱时，修学进度游标同步收进立业抽屉内，页面更整洁。</li>
+        <li><b>📅 单日支持任意切日 & 分析卡可折叠</b>：「单日」模式可点 ◀ / ▶ 回看昨天、前天；每张分析卡片标题栏一点即收起/展开。</li>
+        <li><b>😴 睡眠作息与时长曲线</b>：同屏展示入睡时刻、醒来时刻与睡眠时长，支持 3/7/14/30 天自由切换与大号胶囊开关。</li>
+        <li><b>🌊 情绪 5 分制 & 🧠 身心状态曲线</b>：情绪应激升级为 1~5 分打分，与晨起精力、脊柱体态同屏对比；新增「多类别自由趋势对比」，自由叠加专注/学习/冥想等曲线，彻底告别点图表弹大黑框的遮挡感！</li>
+      </ul>
+    </div>
+
+    <!-- v2.2.0 Previous -->
+    <div class="changelog-card">
+      <div class="changelog-header">
+        <div class="changelog-version">
           <span>v2.2.0</span>
-          <span class="brand-badge" style="font-size: 0.65rem;">多维时间洞察工作室 · 现代可视化升级版</span>
+          <span class="future-badge" style="background: #E2E8F0; color: #64748B;">历史版本</span>
         </div>
         <span class="changelog-date">2026-11-29</span>
       </div>
@@ -1466,6 +1586,6 @@
 
   </div>
 
-  <script src="app.js?v=2.2.0"></script>
+  <script src="app.js?v=2.3.0"></script>
 </body>
 </html>
