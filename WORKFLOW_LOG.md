@@ -6,6 +6,13 @@
 
 ---
 
+## [2026-11-29 16:09] 任务：v2.1.0 极光灯塔 × Bento 抽屉 × 全屏沉浸星图视觉升级
+- **决策来源**：用户反馈 v2.0.0 生命阶段图谱不够沉浸美观，且希望每个具体蓄水池都像顶层一样显示清晰百分比，并拍板融合方案 A（极光灯塔+加粗能量条+独立百分比）+ 方案 B（全屏沉浸星图）+ 方案 C（三支柱 Bento 瓷砖点选抽屉）
+- **改动文件**：`app.js`（`buildSvgRing`、`renderImmersiveCosmosModal`、`renderLifeProgressDashboard` Bento 抽屉切换、蓄水池及修学游标百分比徽章）、`index.html`（`#lifeImmersiveModal`、版本升至 `v2.1.0`）、`style.css`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`。
+- **验证结果**：`node -c app.js` 与 HTML 弹窗父级校验通过，待推送 GitHub `main`。
+
+---
+
 ## [2026-11-29 15:32] 任务：v2.0.0 全景阶段图谱 & 通用蓄水池 & 双 Bug 修复里程碑上线
 - **决策来源**：用户拍板 V2.0.0 全景阶段图谱定稿方案（脱敏 `🐱 遇到猫咪`、蓄水池自由增删改晋级、修学游标迁至趋势洞察、通用入口 A 关联词、丰碑叠加 `×N`、修复 bodyState 同步丢失与游标总数快照问题）
 - **改动文件**：`app.js`、`index.html`、`style.css`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`（同步升至 `v2.0.0`）。

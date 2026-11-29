@@ -3704,9 +3704,12 @@ function renderLearningCursorsSection() {
                 <span>${st.icon} ${st.label}</span>
                 ${deltaBadge}
               </div>
-              <button type="button" class="cursor-val-pill" data-cid="${course.id}" data-stage="${st.key}" title="点击直接输入进度">
-                <b>${curVal}</b> / ${total} ${escapeHtml(unit)}
-              </button>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <span class="cursor-pct-pill" style="color:${st.color};background:${st.color}16;border-color:${st.color}44;">${pct}%</span>
+                <button type="button" class="cursor-val-pill" data-cid="${course.id}" data-stage="${st.key}" title="点击直接输入进度">
+                  <b>${curVal}</b> / ${total} ${escapeHtml(unit)}
+                </button>
+              </div>
             </div>
             <div class="cursor-stage-bottom">
               <div class="cursor-progress-track">
@@ -4287,6 +4290,108 @@ function bindLifePoolModalControls() {
   }
 }
 
+function buildSvgRing(pct, size, strokeWidth, color, trackColor = 'rgba(255,255,255,0.14)', textColor = '#FFFFFF', fontSize = '1rem') {
+  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+  const r = (size - strokeWidth) / 2;
+  const c = 2 * Math.PI * r;
+  const offset = c * (1 - clamped / 100);
+  const cx = size / 2;
+  return `
+    <div class="svg-ring-wrap" style="width:${size}px;height:${size}px;">
+      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg);">
+        <circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${trackColor}" stroke-width="${strokeWidth}"></circle>
+        <circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${color}" stroke-width="${strokeWidth}"
+          stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"
+          stroke-linecap="round" style="transition:stroke-dashoffset 0.45s ease;"></circle>
+      </svg>
+      <div class="svg-ring-text" style="color:${textColor};font-size:${fontSize};">${clamped}%</div>
+    </div>
+  `;
+}
+
+function renderImmersiveCosmosModal() {
+  const body = document.getElementById('immersiveCosmosBody');
+  if (!body) return;
+  const data = LifeProgressManager.getData();
+  const summary = LifeProgressManager.computeProgressSummary();
+  const activeCourses = LearningCursorManager.getActiveCourses();
+
+  const pillarsHtml = data.pillars.map(pil => {
+    const pilInfo = summary.pillars[pil.id] || { pct: 0 };
+    const activePools = data.pools.filter(p => p.pillarId === pil.id && p.status !== 'dormant');
+    const poolsHtml = activePools.map(p => {
+      const cur = Number(p.cur || 0);
+      const total = Math.max(1, Number(p.total || 1));
+      const pct = Math.min(100, Math.round((cur / total) * 100));
+      return `
+        <div class="cosmos-pool-item">
+          <div class="cosmos-pool-top">
+            <span class="cosmos-pool-name">${p.icon || '🌟'} ${escapeHtml(p.name)}</span>
+            <span class="cosmos-pool-stats">
+              <span class="cosmos-pool-frac">${cur}/${total}${escapeHtml(p.unit || '天')}</span>
+              <strong class="cosmos-pool-pct" style="color:${pil.color};">${pct}%</strong>
+            </span>
+          </div>
+          <div class="cosmos-pool-stage">${escapeHtml(p.stageName || '')}</div>
+          <div class="cosmos-pool-track">
+            <div class="cosmos-pool-fill" style="width:${pct}%;background:linear-gradient(90deg, ${pil.color}AA, ${pil.color});box-shadow:0 0 10px ${pil.color}66;"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const learningHint = (pil.id === 'career' && activeCourses.length > 0)
+      ? `<div class="cosmos-learning-chip">📚 修学游标均分 ${summary.learningPct}%（${activeCourses.map(c => escapeHtml(c.name)).join(' · ')}）</div>`
+      : '';
+
+    return `
+      <div class="cosmos-pillar-card" style="border-top:3px solid ${pil.color};">
+        <div class="cosmos-pillar-head">
+          <div class="cosmos-pillar-meta">
+            <span class="cosmos-pillar-title">${pil.icon} ${escapeHtml(pil.name)}支柱</span>
+            <span class="cosmos-pillar-weight">权重 ${pil.weight}%</span>
+          </div>
+          ${buildSvgRing(pilInfo.pct, 52, 5, pil.color, 'rgba(255,255,255,0.12)', '#F8FAFC', '0.78rem')}
+        </div>
+        ${learningHint}
+        <div class="cosmos-pools-list">
+          ${poolsHtml || '<div class="cosmos-empty">暂无进行中蓄水池</div>'}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  body.innerHTML = `
+    <div class="cosmos-hero">
+      <div class="cosmos-hero-ring">
+        ${buildSvgRing(summary.northStarPct, 96, 8, '#38BDF8', 'rgba(255,255,255,0.14)', '#FFFFFF', '1.35rem')}
+      </div>
+      <div class="cosmos-hero-title">${escapeHtml(summary.northStarName)}</div>
+      <div class="cosmos-hero-sub">L0 全景阶段总进度 · 立身 ${summary.pillars.body?.pct || 0}% · 立业 ${summary.pillars.career?.pct || 0}% · 立命 ${summary.pillars.destiny?.pct || 0}%</div>
+    </div>
+    <div class="cosmos-connector-stem"></div>
+    <div class="cosmos-pillars-grid">
+      ${pillarsHtml}
+    </div>
+  `;
+}
+
+function openImmersiveLifeMap() {
+  const modal = document.getElementById('lifeImmersiveModal');
+  if (!modal) return;
+  renderImmersiveCosmosModal();
+  modal.classList.add('open');
+}
+
+function closeImmersiveLifeMap() {
+  const modal = document.getElementById('lifeImmersiveModal');
+  if (modal) modal.classList.remove('open');
+}
+
+if (typeof window._activeLifePillarId === 'undefined') {
+  window._activeLifePillarId = 'body';
+}
+
 function renderLifeProgressDashboard() {
   const root = document.getElementById('lifeProgressRootContainer');
   if (!root) return;
@@ -4295,23 +4400,30 @@ function renderLifeProgressDashboard() {
   const summary = LifeProgressManager.computeProgressSummary();
   const dStr = state ? state.currentDate : getTodayString();
 
+  // 确保激活支柱合法（null 表示全部折叠）
+  if (window._activeLifePillarId && !data.pillars.some(p => p.id === window._activeLifePillarId)) {
+    window._activeLifePillarId = data.pillars[0]?.id || null;
+  }
+
   const renderPoolCard = (p, color) => {
     const cur = Number(p.cur || 0);
     const total = Math.max(1, Number(p.total || 1));
     const pct = Math.min(100, Math.round((cur / total) * 100));
+    const remain = Math.max(0, total - cur);
     const todayDelta = LifeProgressManager.getTodayDelta(dStr, p.id);
     const deltaTag = todayDelta > 0 ? `<span class="cursor-today-delta">今日+${todayDelta}</span>` : '';
     const statusTag = p.status === 'paused' ? `<span class="pool-status-tag paused">⏸️ 暂缓</span>` : '';
     const kwTag = p.keywords ? `<span class="pool-kw-tag" title="记录对应时间块自动触发入口 A">🔗 ${escapeHtml(p.keywords.split(/[,，]/)[0])}</span>` : '';
 
     return `
-      <div class="cursor-stage-block" style="margin-top:8px;">
+      <div class="cursor-stage-block life-pool-card">
         <div class="cursor-stage-top">
           <div class="cursor-stage-label" style="flex:1;min-width:0;flex-wrap:wrap;">
             <span>${p.icon || '🌟'} ${escapeHtml(p.name)}</span>
             ${deltaTag}${statusTag}${kwTag}
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <span class="pool-pct-badge" style="color:${color};background:${color}16;border-color:${color}44;">${pct}%</span>
             <button type="button" class="cursor-val-pill btn-pool-set-val" data-pid="${p.id}" title="点击直接设值">
               <b>${cur}</b> / ${total} ${escapeHtml(p.unit || '天')}
             </button>
@@ -4320,11 +4432,13 @@ function renderLifeProgressDashboard() {
         </div>
         <div class="pool-stage-subline">
           <span>${escapeHtml(p.stageName || '')}</span>
+          <span class="pool-remain-hint">${remain === 0 ? ' · 🎉 已达标' : ` · 还差 ${remain} ${escapeHtml(p.unit || '天')}`}</span>
           ${p.note ? `<span style="opacity:0.75;"> · ${escapeHtml(p.note)}</span>` : ''}
         </div>
         <div class="cursor-stage-bottom">
-          <div class="cursor-progress-track">
-            <div class="cursor-progress-fill" style="width:${pct}%;background-color:${color};"></div>
+          <div class="pool-energy-track">
+            <div class="pool-energy-fill" style="width:${pct}%;background:linear-gradient(90deg, ${color}BB, ${color});"></div>
+            <span class="pool-energy-label">${pct >= 18 ? `${pct}%` : ''}</span>
           </div>
           <div class="cursor-stage-ctrl">
             <button type="button" class="cursor-step-btn btn-pool-dec" data-pid="${p.id}" title="回退 1">−</button>
@@ -4335,25 +4449,51 @@ function renderLifeProgressDashboard() {
     `;
   };
 
-  const pillarsHtml = data.pillars.map(pil => {
+  // BENTO 三支柱一屏瓷砖（点击切换/收起抽屉）
+  const bentoTilesHtml = data.pillars.map(pil => {
     const pilInfo = summary.pillars[pil.id] || { pct: 0 };
-    const activePools = data.pools.filter(p => p.pillarId === pil.id && p.status !== 'dormant');
-    const dormantPools = data.pools.filter(p => p.pillarId === pil.id && p.status === 'dormant');
-
+    const isOpen = window._activeLifePillarId === pil.id;
+    const activeCount = data.pools.filter(p => p.pillarId === pil.id && p.status !== 'dormant').length;
     return `
-      <div class="zhixing-card life-pillar-card" style="border-left: 3px solid ${pil.color};">
+      <button type="button" class="life-bento-tile ${isOpen ? 'active' : ''}" data-pillar="${pil.id}"
+        style="--tile-color:${pil.color};${isOpen ? `border-color:${pil.color};box-shadow:0 4px 14px ${pil.color}26;` : ''}">
+        <div class="bento-tile-top">
+          <span>${pil.icon} ${escapeHtml(pil.name)}</span>
+          <span class="bento-tile-arrow">${isOpen ? '▾' : '▸'}</span>
+        </div>
+        <div class="bento-tile-ring">
+          ${buildSvgRing(pilInfo.pct, 52, 5, pil.color, '#E2E8F0', '#0F172A', '0.78rem')}
+        </div>
+        <div class="bento-tile-meta">权重 ${pil.weight}% · ${activeCount} 项</div>
+      </button>
+    `;
+  }).join('');
+
+  // 当前展开支柱的抽屉内容
+  const activePil = data.pillars.find(p => p.id === window._activeLifePillarId);
+  let drawerHtml = '';
+  if (activePil) {
+    const pilInfo = summary.pillars[activePil.id] || { pct: 0 };
+    const activePools = data.pools.filter(p => p.pillarId === activePil.id && p.status !== 'dormant');
+    const dormantPools = data.pools.filter(p => p.pillarId === activePil.id && p.status === 'dormant');
+
+    drawerHtml = `
+      <div class="zhixing-card life-pillar-card life-pillar-drawer" style="border-left: 4px solid ${activePil.color};">
         <div class="zhixing-card-header">
           <div class="zhixing-title">
-            <span>${pil.icon} ${escapeHtml(pil.name)}支柱</span>
-            <span class="auto-save-tag" style="background:${pil.color}18;color:${pil.color};border-color:${pil.color}44;">
-              权重 ${pil.weight}% · <b>${pilInfo.pct}%</b>
+            <span>${activePil.icon} ${escapeHtml(activePil.name)}支柱</span>
+            <span class="auto-save-tag" style="background:${activePil.color}18;color:${activePil.color};border-color:${activePil.color}44;">
+              权重 ${activePil.weight}% · <b>${pilInfo.pct}%</b>
             </span>
           </div>
-          <button type="button" class="zhixing-tool-btn btn-add-pool-for-pillar" data-pillar="${pil.id}" style="color:${pil.color};font-weight:700;">+ 新增</button>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="zhixing-tool-btn btn-add-pool-for-pillar" data-pillar="${activePil.id}" style="color:${activePil.color};font-weight:700;">+ 新增</button>
+            <button type="button" class="zhixing-tool-btn btn-collapse-pillar" title="收起抽屉">收起 ▴</button>
+          </div>
         </div>
-        <div class="zhixing-desc" style="margin-bottom:6px;">${escapeHtml(pil.desc || '')}${pil.id === 'career' ? `（含下方修学进度游标均分 ${summary.learningPct}%）` : ''}</div>
+        <div class="zhixing-desc" style="margin-bottom:6px;">${escapeHtml(activePil.desc || '')}${activePil.id === 'career' ? `（含下方修学进度游标均分 ${summary.learningPct}%）` : ''}</div>
         <div>
-          ${activePools.length > 0 ? activePools.map(p => renderPoolCard(p, pil.color)).join('') : '<div style="font-size:0.76rem;color:var(--text-light);padding:6px 0;">暂无进行中的蓄水池</div>'}
+          ${activePools.length > 0 ? activePools.map(p => renderPoolCard(p, activePil.color)).join('') : '<div style="font-size:0.76rem;color:var(--text-light);padding:6px 0;">暂无进行中的蓄水池</div>'}
         </div>
         ${dormantPools.length > 0 ? `
           <details style="margin-top:10px;border-top:1px dashed #E2E8F0;padding-top:8px;">
@@ -4375,28 +4515,33 @@ function renderLifeProgressDashboard() {
         ` : ''}
       </div>
     `;
-  }).join('');
+  } else {
+    drawerHtml = `<div class="life-drawer-collapsed-hint">👆 点击上方任意支柱瓷砖（立身 / 立业 / 立命），即可展开详细蓄水池</div>`;
+  }
 
   root.innerHTML = `
-    <div class="life-northstar-card">
-      <div class="northstar-top">
-        <div>
-          <div class="northstar-title" id="btnEditNorthStarName" title="点击可自定义顶层目标名称">${escapeHtml(summary.northStarName)}</div>
-          <div class="northstar-sub">L0 全景阶段总进度（由立身 · 立业 · 立命实时加权聚合）</div>
+    <div class="life-aurora-hero">
+      <div class="aurora-hero-left">
+        ${buildSvgRing(summary.northStarPct, 74, 7, '#38BDF8', 'rgba(255,255,255,0.16)', '#FFFFFF', '1.1rem')}
+      </div>
+      <div class="aurora-hero-right">
+        <div class="aurora-hero-toprow">
+          <div class="aurora-hero-title" id="btnEditNorthStarName" title="点击可自定义顶层目标名称">${escapeHtml(summary.northStarName)} <span style="font-size:0.72rem;opacity:0.7;">✏️</span></div>
+          <button type="button" id="btnOpenImmersiveMap" class="aurora-immersive-btn">🔭 沉浸全览</button>
         </div>
-        <div class="northstar-pct">${summary.northStarPct}%</div>
-      </div>
-      <div class="northstar-bar-track">
-        <div class="northstar-bar-fill" style="width:${Math.min(100, summary.northStarPct)}%;"></div>
-      </div>
-      <div class="northstar-pillars-mini">
-        ${data.pillars.map(pil => {
-          const info = summary.pillars[pil.id] || { pct: 0 };
-          return `<span>${pil.icon} ${pil.name} <b>${info.pct}%</b></span>`;
-        }).join('')}
+        <div class="aurora-hero-sub">L0 全景阶段总进度 · 点下方支柱切换蓄水池抽屉</div>
+        <div class="aurora-hero-pills">
+          ${data.pillars.map(pil => {
+            const info = summary.pillars[pil.id] || { pct: 0 };
+            return `<span class="aurora-mini-pill">${pil.icon} ${pil.name} <b>${info.pct}%</b></span>`;
+          }).join('')}
+        </div>
       </div>
     </div>
-    ${pillarsHtml}
+    <div class="life-bento-grid">
+      ${bentoTilesHtml}
+    </div>
+    ${drawerHtml}
   `;
 
   // 绑定顶层自定义改名（仅存本地与云盘JSON）
@@ -4409,6 +4554,39 @@ function renderLifeProgressDashboard() {
         LifeProgressManager.saveData(data);
         renderLifeProgressDashboard();
       }
+    });
+  }
+
+  // 绑定沉浸式全览弹窗打开与关闭
+  const openImmBtn = root.querySelector('#btnOpenImmersiveMap');
+  if (openImmBtn) openImmBtn.addEventListener('click', openImmersiveLifeMap);
+  const closeImmBtn = document.getElementById('btnCloseImmersiveMap');
+  if (closeImmBtn && !closeImmBtn.dataset.bound) {
+    closeImmBtn.dataset.bound = '1';
+    closeImmBtn.addEventListener('click', closeImmersiveLifeMap);
+  }
+  const immModal = document.getElementById('lifeImmersiveModal');
+  if (immModal && !immModal.dataset.bound) {
+    immModal.dataset.bound = '1';
+    immModal.addEventListener('click', (e) => {
+      if (e.target === immModal) closeImmersiveLifeMap();
+    });
+  }
+
+  // 绑定 Bento 瓷砖点击切换/收起抽屉
+  root.querySelectorAll('.life-bento-tile').forEach(tile => {
+    tile.addEventListener('click', () => {
+      const pid = tile.dataset.pillar;
+      window._activeLifePillarId = (window._activeLifePillarId === pid) ? null : pid;
+      renderLifeProgressDashboard();
+    });
+  });
+
+  const collapseBtn = root.querySelector('.btn-collapse-pillar');
+  if (collapseBtn) {
+    collapseBtn.addEventListener('click', () => {
+      window._activeLifePillarId = null;
+      renderLifeProgressDashboard();
     });
   }
 

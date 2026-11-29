@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.0.0">
+  <link rel="stylesheet" href="style.css?v=2.1.0">
   <!-- Chart.js for smooth interactive data visualisations (Offline bundled) -->
   <script src="chart.umd.min.js"></script>
 </head>
@@ -24,7 +24,7 @@
       <div class="header-top">
         <div class="brand-title">
           <span>🪞 时镜</span>
-          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.0.0</span>
+          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.1.0</span>
         </div>
         <div class="date-navigator">
           <button id="prevDateBtn" class="date-nav-btn" title="前一天">◀</button>
@@ -1361,8 +1361,21 @@
       </div>
     </div>
 
+    <!-- 🌌 沉浸式全览星图浮层 (V2.1.0) -->
+    <div id="lifeImmersiveModal" class="immersive-cosmos-overlay">
+      <div class="immersive-cosmos-inner">
+        <div class="immersive-cosmos-topbar">
+          <span class="immersive-cosmos-badge">🌌 浮生全景星图 · 沉浸模式</span>
+          <button type="button" id="btnCloseImmersiveMap" class="immersive-close-btn">✕ 退出沉浸</button>
+        </div>
+        <div id="immersiveCosmosBody" class="immersive-cosmos-body">
+          <!-- 动态渲染全景星图 -->
+        </div>
+      </div>
+    </div>
+
   </div>
 
-  <script src="app.js?v=2.0.0"></script>
+  <script src="app.js?v=2.1.0"></script>
 </body>
 </html>

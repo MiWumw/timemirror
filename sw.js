@@ -1,10 +1,10 @@
 // Service Worker for TimeMirror - Network First Strategy
-const CACHE_NAME = 'timemirror-v200-life-progress-northstar-pools';
+const CACHE_NAME = 'timemirror-v210-immersive-life-map';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=2.0.0',
-  './app.js?v=2.0.0',
+  './style.css?v=2.1.0',
+  './app.js?v=2.1.0',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

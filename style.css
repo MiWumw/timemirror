@@ -2771,3 +2771,404 @@ body {
   padding: 1px 5px;
   border-radius: 99px;
 }
+
+/* 🌟 V2.1.0 极光灯塔 + Bento 抽屉 + 能量蓄水池 + 沉浸全览星图 */
+.svg-ring-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.svg-ring-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.life-aurora-hero {
+  background: radial-gradient(circle at 12% 20%, rgba(56, 189, 248, 0.25) 0%, transparent 50%),
+              radial-gradient(circle at 88% 85%, rgba(168, 85, 247, 0.26) 0%, transparent 55%),
+              linear-gradient(135deg, #0F172A 0%, #1E1B4B 52%, #1E293B 100%);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
+  color: #F8FAFC;
+}
+
+.aurora-hero-right {
+  flex: 1;
+  min-width: 0;
+}
+
+.aurora-hero-toprow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aurora-hero-title {
+  font-size: 1.06rem;
+  font-weight: 900;
+  color: #FFFFFF;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aurora-immersive-btn {
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #E0F2FE;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 99px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.12s, background 0.15s;
+}
+
+.aurora-immersive-btn:active {
+  transform: scale(0.95);
+  background: rgba(56, 189, 248, 0.32);
+}
+
+.aurora-hero-sub {
+  font-size: 0.7rem;
+  color: #CBD5E1;
+  margin-top: 3px;
+  opacity: 0.88;
+}
+
+.aurora-hero-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.aurora-mini-pill {
+  font-size: 0.7rem;
+  color: #E2E8F0;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+.life-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.life-bento-tile {
+  background: #FFFFFF;
+  border: 1.5px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.14s, border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.life-bento-tile.active {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+  transform: translateY(-1px);
+}
+
+.life-bento-tile:active {
+  transform: scale(0.96);
+}
+
+.bento-tile-top {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.bento-tile-arrow {
+  font-size: 0.7rem;
+  color: var(--text-light);
+}
+
+.bento-tile-meta {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.life-drawer-collapsed-hint {
+  background: #F8FAFC;
+  border: 1px dashed #CBD5E1;
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.life-pool-card {
+  margin-top: 9px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+}
+
+.pool-pct-badge, .cursor-pct-pill {
+  font-size: 0.76rem;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid transparent;
+  letter-spacing: 0.01em;
+}
+
+.pool-remain-hint {
+  color: #64748B;
+  font-weight: 600;
+}
+
+.pool-energy-track {
+  position: relative;
+  flex: 1;
+  height: 18px;
+  background: #E2E8F0;
+  border-radius: 99px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.pool-energy-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.35s ease;
+}
+
+.pool-energy-label {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.68rem;
+  font-weight: 900;
+  color: #FFFFFF;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+/* 🌌 全屏沉浸星图 Modal */
+.immersive-cosmos-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: radial-gradient(circle at 50% 10%, #1E1B4B 0%, #090D16 65%, #020617 100%);
+  display: none;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: env(safe-area-inset-top, 14px) 14px 28px;
+}
+
+.immersive-cosmos-overlay.open {
+  display: block;
+  animation: fadeIn 0.22s ease;
+}
+
+.immersive-cosmos-inner {
+  max-width: 540px;
+  margin: 0 auto;
+  color: #F8FAFC;
+}
+
+.immersive-cosmos-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0 14px;
+}
+
+.immersive-cosmos-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #BAE6FD;
+  letter-spacing: 0.04em;
+}
+
+.immersive-close-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.cosmos-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 16px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 20px;
+  box-shadow: 0 0 30px rgba(56, 189, 248, 0.12);
+}
+
+.cosmos-hero-title {
+  font-size: 1.25rem;
+  font-weight: 900;
+  margin-top: 10px;
+  color: #FFFFFF;
+}
+
+.cosmos-hero-sub {
+  font-size: 0.74rem;
+  color: #94A3B8;
+  margin-top: 4px;
+}
+
+.cosmos-connector-stem {
+  width: 2px;
+  height: 18px;
+  margin: 0 auto;
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.7), rgba(148, 163, 184, 0.25));
+}
+
+.cosmos-pillars-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cosmos-pillar-card {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.cosmos-pillar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.cosmos-pillar-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cosmos-pillar-title {
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: #F8FAFC;
+}
+
+.cosmos-pillar-weight {
+  font-size: 0.72rem;
+  color: #94A3B8;
+}
+
+.cosmos-learning-chip {
+  font-size: 0.72rem;
+  color: #BFDBFE;
+  background: rgba(59, 130, 246, 0.15);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  padding: 5px 9px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+.cosmos-pools-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cosmos-pool-item {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+
+.cosmos-pool-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.cosmos-pool-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #F1F5F9;
+}
+
+.cosmos-pool-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cosmos-pool-frac {
+  font-size: 0.74rem;
+  color: #94A3B8;
+}
+
+.cosmos-pool-pct {
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+
+.cosmos-pool-stage {
+  font-size: 0.7rem;
+  color: #94A3B8;
+  margin: 3px 0 7px;
+}
+
+.cosmos-pool-track {
+  height: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.cosmos-pool-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.4s ease;
+}
+
+.cosmos-empty {
+  font-size: 0.74rem;
+  color: #64748B;
+  text-align: center;
+  padding: 6px;
+}
