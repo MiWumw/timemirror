@@ -1,10 +1,10 @@
 // Service Worker for TimeMirror - Network First Strategy
-const CACHE_NAME = 'timemirror-v211-version-center-fix';
+const CACHE_NAME = 'timemirror-v220-analytics-studio';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=2.1.1',
-  './app.js?v=2.1.1',
+  './style.css?v=2.2.0',
+  './app.js?v=2.2.0',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

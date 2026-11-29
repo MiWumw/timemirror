@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.1.1">
+  <link rel="stylesheet" href="style.css?v=2.2.0">
   <!-- Chart.js for smooth interactive data visualisations (Offline bundled) -->
   <script src="chart.umd.min.js"></script>
 </head>
@@ -24,7 +24,7 @@
       <div class="header-top">
         <div class="brand-title">
           <span>🪞 时镜</span>
-          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.1.1</span>
+          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.2.0</span>
         </div>
         <div class="date-navigator">
           <button id="prevDateBtn" class="date-nav-btn" title="前一天">◀</button>
@@ -399,26 +399,101 @@
         <div id="archivedCoursesContainer" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #CBD5E1;"></div>
       </div>
 
-      <div class="review-card">
-        <div class="review-card-title">
-          <span>📈 近7天【刷手机摸鱼】vs【专注投入】</span>
+      <!-- 📊 V2.2.0 多维时间洞察工作室 (Analytics Studio) -->
+      <div class="analytics-studio-bar">
+        <div class="analytics-studio-head">
+          <span class="analytics-studio-title">📊 多维时间洞察工作室</span>
+          <span id="analyticsRangeSummary" class="analytics-range-badge">近 7 天 · 已统计 7 天</span>
         </div>
-        <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px;">
-          红色代表被动消耗时间，蓝色代表高价值产出。随着自我意识提升，红柱会逐渐缩短。
+        <div class="analytics-controls-wrap">
+          <div class="analytics-seg-group" id="analyticsRangeGroup">
+            <button type="button" class="analytics-seg-btn" data-range="1">今日</button>
+            <button type="button" class="analytics-seg-btn active" data-range="7">近 7 天</button>
+            <button type="button" class="analytics-seg-btn" data-range="30">近 30 天</button>
+          </div>
+          <div class="analytics-toggle-group">
+            <button type="button" id="btnToggleExcludeSleep" class="analytics-pill-toggle active" title="排除睡眠后，更真实看清清醒时间流向">😴 排除睡眠</button>
+            <button type="button" id="btnToggleExcludeSunday" class="analytics-pill-toggle" title="一周工作6天周日休息，开启后排除所有周日">📅 排除周日</button>
+          </div>
         </div>
-        <div style="height: 240px; position: relative;">
+      </div>
+
+      <!-- 维度 1：🏆 全类别耗时排行榜 -->
+      <div class="analytics-card">
+        <div class="analytics-card-header">
+          <div>
+            <div class="analytics-card-title">🏆 全类别耗时排行榜</div>
+            <div class="analytics-card-sub" id="rankingSubText">按实际累计小时从高到低全量排序</div>
+          </div>
+          <span id="rankingTotalBadge" class="analytics-kpi-pill">0.0h</span>
+        </div>
+        <div id="categoryRankingList" class="ranking-list-container"></div>
+      </div>
+
+      <!-- 维度 2：📚 二级细分构成拆解 -->
+      <div class="analytics-card">
+        <div class="analytics-card-header">
+          <div>
+            <div class="analytics-card-title">🔍 二级细分构成拆解</div>
+            <div class="analytics-card-sub">看清每个大类内部的「输入 vs 输出」真实比例</div>
+          </div>
+        </div>
+        <div id="subCategoryBreakdownList" class="sub-breakdown-container"></div>
+      </div>
+
+      <!-- 维度 3：⏰ 24 小时作息与节律热力图 -->
+      <div class="analytics-card">
+        <div class="analytics-card-header">
+          <div>
+            <div class="analytics-card-title">⏰ 24 小时节律热力图</div>
+            <div class="analytics-card-sub">一眼定位你的「黄金专注期」与「高危刷手机时段」（点击色块看详情）</div>
+          </div>
+        </div>
+        <div id="hourlyRhythmGrid" class="hourly-rhythm-grid"></div>
+        <div id="hourlyRhythmDetail" class="hourly-rhythm-detail">点击上方任意小时格子查看该时段详细占比</div>
+        <div id="hourlyInsightsRow" class="hourly-insights-row"></div>
+      </div>
+
+      <!-- 维度 4：📊 每日时间结构全景（全类别堆叠 / 专注vs摸鱼） -->
+      <div class="analytics-card">
+        <div class="analytics-card-header" style="flex-wrap: wrap; gap: 10px;">
+          <div>
+            <div class="analytics-card-title">📊 每日时间结构全景</div>
+            <div class="analytics-card-sub">观察每天的时间块结构是否稳定、扎实</div>
+          </div>
+          <div class="analytics-mini-seg" id="dailyChartModeGroup">
+            <button type="button" class="mini-seg-btn active" data-mode="stacked">🎨 全类别</button>
+            <button type="button" class="mini-seg-btn" data-mode="vs">⚔️ 专注/摸鱼</button>
+          </div>
+        </div>
+        <div style="height: 250px; position: relative; margin-top: 6px;">
           <canvas id="trendBarChart"></canvas>
         </div>
       </div>
 
-      <div class="review-card">
-        <div class="review-card-title">
-          <span>⚖️ 近期体重走势曲线 (kg)</span>
+      <!-- 维度 5A：⚡ 睡眠 · 晨起精力 · 深度专注联动 -->
+      <div class="analytics-card">
+        <div class="analytics-card-header">
+          <div>
+            <div class="analytics-card-title">⚡ 睡眠 × 晨起精力 × 专注联动（近14天）</div>
+            <div class="analytics-card-sub">用数据验证睡眠质量与第二天专注产出的关联</div>
+          </div>
         </div>
-        <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px;">
-          身体修持与力量进阶的晴雨表。持续记录，随时回顾身心代谢变化。
+        <div style="height: 230px; position: relative; margin-top: 6px;">
+          <canvas id="trendEnergyFocusChart"></canvas>
         </div>
-        <div style="height: 220px; position: relative;">
+      </div>
+
+      <!-- 维度 5B：⚖️ 现代体重走势视图 -->
+      <div class="analytics-card">
+        <div class="analytics-card-header">
+          <div>
+            <div class="analytics-card-title">⚖️ 体重趋势与代谢晴雨表（近30天）</div>
+            <div class="analytics-card-sub">自适应缩放区间，微小变化也清晰可见</div>
+          </div>
+        </div>
+        <div id="weightKpiRow" class="weight-kpi-row"></div>
+        <div style="height: 225px; position: relative; margin-top: 8px;">
           <canvas id="trendWeightChart"></canvas>
         </div>
       </div>
@@ -501,8 +576,8 @@
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: #F1F5F9; padding: 10px 12px; border-radius: var(--radius-md);">
           <div>
-            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.1.1 (极光灯塔 × 沉浸星图版)</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261129 · 极光灯塔、三支柱 Bento 抽屉、蓄水池百分比徽章、全屏沉浸星图 & 谷歌云桥双通道</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.2.0 (多维时间洞察工作室版)</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261129 · 全类别耗时排行、排除周日/睡眠开关、二级拆解、24h节律热力图、全类别堆叠与现代体重曲线</div>
           </div>
           <button id="btnOpenChangelog" class="gap-add-btn" style="padding: 6px 14px;">
             查看更新日志
@@ -732,12 +807,29 @@
         </div>
 
             <div class="changelog-timeline">
-    <!-- v2.1.1 Current -->
+    <!-- v2.2.0 Current -->
     <div class="changelog-card current">
       <div class="changelog-header">
         <div class="changelog-version">
+          <span>v2.2.0</span>
+          <span class="brand-badge" style="font-size: 0.65rem;">多维时间洞察工作室 · 现代可视化升级版</span>
+        </div>
+        <span class="changelog-date">2026-11-29</span>
+      </div>
+      <ul class="changelog-list">
+        <li><b>🎛️ 多维筛选控制台</b>：支持「今日 / 近7天 / 近30天」一键切换，内置「😴 排除睡眠」与「📅 排除周日（六天工作制专属）」舒适大按钮开关。</li>
+        <li><b>🏆 全类别耗时排行榜 & 🔍 二级细分拆解</b>：所有类别按真实耗时从高到低全量排序，并自动拆解学习等大类的二级细分（如视频课 vs 整理笔记 vs 背诵）占比。</li>
+        <li><b>⏰ 24小时节律热力图</b>：点选任意小时看行为分布，自动识别你的「黄金专注期」与「高危刷手机时段」。</li>
+        <li><b>📊 每日全类别全景堆叠 + ⚡ 睡眠精力联动 + ⚖️ 现代体重视图</b>：彻底告别老式古板折线图，加入渐变填充、KPI 摘要卡与自适应缩放轴。</li>
+      </ul>
+    </div>
+
+    <!-- v2.1.1 Previous -->
+    <div class="changelog-card">
+      <div class="changelog-header">
+        <div class="changelog-version">
           <span>v2.1.1</span>
-          <span class="brand-badge" style="font-size: 0.65rem;">版本中心同步 & 日志精简修正版</span>
+          <span class="future-badge" style="background: #E2E8F0; color: #64748B;">历史版本</span>
         </div>
         <span class="changelog-date">2026-11-29</span>
       </div>
@@ -1374,6 +1466,6 @@
 
   </div>
 
-  <script src="app.js?v=2.1.1"></script>
+  <script src="app.js?v=2.2.0"></script>
 </body>
 </html>

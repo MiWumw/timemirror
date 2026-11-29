@@ -3172,3 +3172,440 @@ body {
   text-align: center;
   padding: 6px;
 }
+
+/* 📊 V2.2.0 多维时间洞察工作室 (Modern Analytics Studio) */
+.analytics-studio-bar {
+  background: linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%);
+  border: 1px solid #DBEAFE;
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.06);
+}
+
+.analytics-studio-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.analytics-studio-title {
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: #1E293B;
+}
+
+.analytics-range-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #2563EB;
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  padding: 3px 10px;
+  border-radius: 99px;
+}
+
+.analytics-controls-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.analytics-seg-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: #E2E8F0;
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.analytics-seg-btn {
+  min-height: 36px;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+}
+
+.analytics-seg-btn.active {
+  background: #FFFFFF;
+  color: #1D4ED8;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.analytics-toggle-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.analytics-pill-toggle {
+  flex: 1;
+  min-width: 130px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.analytics-pill-toggle.active {
+  background: #EEF2FF;
+  border-color: #4F46E5;
+  color: #3730A3;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.14);
+}
+
+.analytics-pill-toggle:active, .analytics-seg-btn:active {
+  transform: scale(0.97);
+}
+
+.analytics-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  padding: 15px;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.analytics-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.analytics-card-title {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #0F172A;
+}
+
+.analytics-card-sub {
+  font-size: 0.74rem;
+  color: #64748B;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.analytics-kpi-pill {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #BFDBFE;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.analytics-empty {
+  font-size: 0.78rem;
+  color: #94A3B8;
+  text-align: center;
+  padding: 16px 8px;
+}
+
+/* 维度 1：全类别耗时排行榜 */
+.ranking-list-container {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.ranking-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ranking-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.ranking-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ranking-idx {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #64748B;
+  background: #F1F5F9;
+  padding: 2px 7px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.ranking-idx.rank-1 { background: #FEF3C7; color: #B45309; }
+.ranking-idx.rank-2 { background: #E2E8F0; color: #334155; }
+.ranking-idx.rank-3 { background: #FFEDD5; color: #C2410C; }
+
+.ranking-cat-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #1E293B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ranking-val-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ranking-hours {
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #0F172A;
+}
+
+.ranking-pct {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #64748B;
+  min-width: 42px;
+  text-align: right;
+}
+
+.ranking-bar-track {
+  height: 10px;
+  background: #F1F5F9;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.ranking-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.35s ease;
+}
+
+/* 维度 2：二级细分构成 */
+.sub-breakdown-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sub-group-box {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 11px 12px;
+}
+
+.sub-group-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.84rem;
+  color: #1E293B;
+  margin-bottom: 8px;
+}
+
+.sub-group-total {
+  font-weight: 800;
+  color: #3B82F6;
+}
+
+.sub-stack-bar {
+  display: flex;
+  height: 14px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: #E2E8F0;
+  margin-bottom: 9px;
+}
+
+.sub-stack-seg {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.sub-legend-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sub-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  color: #334155;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  padding: 3px 8px;
+  border-radius: 99px;
+}
+
+.sub-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* 维度 3：24 小时节律热力图 */
+.hourly-rhythm-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+}
+
+.rhythm-hour-cell {
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 7px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.15s;
+}
+
+.rhythm-hour-cell.selected {
+  border-color: #0F172A;
+  transform: scale(1.06);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+}
+
+.rh-hour {
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.rh-tag {
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.hourly-rhythm-detail {
+  margin-top: 10px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 0.76rem;
+  color: #334155;
+  text-align: center;
+}
+
+.hourly-insights-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.rhythm-insight-pill {
+  flex: 1;
+  min-width: 145px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.rhythm-insight-pill.focus {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #BFDBFE;
+}
+
+.rhythm-insight-pill.waster {
+  background: #FFF1F2;
+  color: #BE123C;
+  border: 1px solid #FECDD3;
+}
+
+/* 维度 4：小切换胶囊 */
+.analytics-mini-seg {
+  display: inline-flex;
+  background: #F1F5F9;
+  padding: 3px;
+  border-radius: 10px;
+  gap: 3px;
+}
+
+.mini-seg-btn {
+  border: none;
+  background: transparent;
+  color: #64748B;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.mini-seg-btn.active {
+  background: #FFFFFF;
+  color: #1D4ED8;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+/* 维度 5B：现代体重 KPI 条 */
+.weight-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.weight-kpi-chip {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+}
+
+.wk-label {
+  font-size: 0.68rem;
+  color: #64748B;
+  font-weight: 600;
+}
+
+.wk-val {
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #0F172A;
+}
+
+.weight-kpi-empty {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+  color: #94A3B8;
+  text-align: center;
+  padding: 8px;
+}

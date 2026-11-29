@@ -4059,13 +4059,15 @@ function renderWeightInlineChart() {
   });
 }
 
-// 7. 趋势页 30 天体重深度走势图 (Tab 3)
+// 7. 趋势页 30 天现代体重深度走势图 (Tab 3)
 function renderWeightTrendChart() {
   const ctx = document.getElementById('trendWeightChart');
+  const kpiRow = document.getElementById('weightKpiRow');
   if (!ctx) return;
 
   const days = [];
   const weightData = [];
+  const validWeights = [];
 
   for (let i = 29; i >= 0; i--) {
     const d = new Date();
@@ -4075,28 +4077,73 @@ function renderWeightTrendChart() {
     days.push(dateLabel);
 
     const w = state.weights[dateStr];
-    weightData.push(w !== undefined ? w : null);
+    if (w !== undefined && w !== null && !isNaN(Number(w))) {
+      const val = Number(w);
+      weightData.push(val);
+      validWeights.push(val);
+    } else {
+      weightData.push(null);
+    }
+  }
+
+  if (kpiRow) {
+    if (validWeights.length === 0) {
+      kpiRow.innerHTML = `<div class="weight-kpi-empty">暂无体重记录，可在「每日复盘」中记下早晚体重</div>`;
+    } else {
+      const latest = validWeights[validWeights.length - 1];
+      const first = validWeights[0];
+      const diff = Number((latest - first).toFixed(2));
+      const minW = Math.min(...validWeights);
+      const maxW = Math.max(...validWeights);
+      const diffText = diff === 0 ? '持平 0.00' : (diff > 0 ? `+${diff.toFixed(2)}` : `${diff.toFixed(2)}`);
+      const diffColor = diff <= 0 ? '#059669' : '#E11D48';
+      kpiRow.innerHTML = `
+        <div class="weight-kpi-chip">
+          <span class="wk-label">最新体重</span>
+          <strong class="wk-val">${latest.toFixed(2)} <small>kg</small></strong>
+        </div>
+        <div class="weight-kpi-chip">
+          <span class="wk-label">30天变化</span>
+          <strong class="wk-val" style="color:${diffColor};">${diffText} <small>kg</small></strong>
+        </div>
+        <div class="weight-kpi-chip">
+          <span class="wk-label">区间波动</span>
+          <strong class="wk-val">${minW.toFixed(1)} ~ ${maxW.toFixed(1)}</strong>
+        </div>
+      `;
+    }
   }
 
   if (state.charts.weightTrend) {
     state.charts.weightTrend.destroy();
   }
 
+  const c2d = ctx.getContext('2d');
+  const grad = c2d.createLinearGradient(0, 0, 0, 220);
+  grad.addColorStop(0, 'rgba(16, 185, 129, 0.30)');
+  grad.addColorStop(1, 'rgba(16, 185, 129, 0.01)');
+
+  const minBound = validWeights.length ? Math.floor((Math.min(...validWeights) - 0.6) * 2) / 2 : undefined;
+  const maxBound = validWeights.length ? Math.ceil((Math.max(...validWeights) + 0.6) * 2) / 2 : undefined;
+
   state.charts.weightTrend = new Chart(ctx, {
     type: 'line',
     data: {
       labels: days,
       datasets: [{
-        label: '体重走势 (kg)',
+        label: '体重 (kg)',
         data: weightData,
-        borderColor: '#059669',
-        backgroundColor: 'rgba(5, 150, 105, 0.1)',
-        borderWidth: 2.5,
+        borderColor: '#10B981',
+        backgroundColor: grad,
+        borderWidth: 3,
         fill: true,
-        tension: 0.25,
+        tension: 0.38,
         spanGaps: true,
-        pointBackgroundColor: '#047857',
-        pointRadius: 3.5
+        pointBackgroundColor: '#FFFFFF',
+        pointBorderColor: '#059669',
+        pointBorderWidth: 2.5,
+        pointRadius: 4,
+        pointHoverRadius: 6
       }]
     },
     options: {
@@ -4105,20 +4152,26 @@ function renderWeightTrendChart() {
       plugins: {
         legend: { display: false },
         tooltip: {
+          backgroundColor: 'rgba(15, 23, 42, 0.92)',
+          padding: 10,
+          cornerRadius: 8,
           callbacks: {
-            label: (item) => ` ${item.label}: ${item.raw} kg`
+            label: (item) => ` ${item.label}: ${Number(item.raw).toFixed(2)} kg`
           }
         }
       },
       scales: {
         y: {
-          ticks: {
-            stepSize: 0.5,
-            font: { size: 10 }
-          }
+          suggestedMin: minBound,
+          suggestedMax: maxBound,
+          grid: { color: 'rgba(148, 163, 184, 0.16)', borderDash: [4, 4] },
+          border: { display: false },
+          ticks: { font: { size: 10 }, color: '#64748B' }
         },
         x: {
-          ticks: { font: { size: 9 } }
+          grid: { display: false },
+          border: { display: false },
+          ticks: { font: { size: 9 }, color: '#64748B', maxTicksLimit: 8 }
         }
       }
     }
@@ -4639,6 +4692,553 @@ function renderLifeProgressDashboard() {
   });
 }
 
+if (typeof window._analyticsState === 'undefined') {
+  window._analyticsState = {
+    rangeDays: 7,
+    excludeSleep: true,
+    excludeSunday: false,
+    dailyChartMode: 'stacked'
+  };
+}
+
+function isSleepCategoryObj(cat) {
+  if (!cat) return false;
+  return cat.id === 'sleep' || (cat.name && cat.name.includes('睡眠'));
+}
+
+function getAnalyticsDateList(rangeDays, excludeSunday) {
+  const list = [];
+  if (rangeDays === 1) {
+    const dStr = (state && state.currentDate) ? state.currentDate : getTodayString();
+    const parts = dStr.split('-').map(Number);
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    list.push({ dateStr: dStr, label: `${d.getMonth() + 1}/${d.getDate()}`, isSunday: d.getDay() === 0 });
+    return list;
+  }
+  for (let i = rangeDays - 1; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const isSun = d.getDay() === 0;
+    if (excludeSunday && isSun) continue;
+    const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    list.push({ dateStr, label: `${d.getMonth() + 1}/${d.getDate()}`, isSunday: isSun });
+  }
+  return list;
+}
+
+function bindAnalyticsControlsOnce() {
+  const rangeGroup = document.getElementById('analyticsRangeGroup');
+  if (rangeGroup && !rangeGroup.dataset.bound) {
+    rangeGroup.dataset.bound = '1';
+    rangeGroup.querySelectorAll('.analytics-seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        window._analyticsState.rangeDays = parseInt(btn.dataset.range, 10) || 7;
+        renderAnalyticsStudio();
+      });
+    });
+  }
+
+  const sleepBtn = document.getElementById('btnToggleExcludeSleep');
+  if (sleepBtn && !sleepBtn.dataset.bound) {
+    sleepBtn.dataset.bound = '1';
+    sleepBtn.addEventListener('click', () => {
+      window._analyticsState.excludeSleep = !window._analyticsState.excludeSleep;
+      renderAnalyticsStudio();
+    });
+  }
+
+  const sunBtn = document.getElementById('btnToggleExcludeSunday');
+  if (sunBtn && !sunBtn.dataset.bound) {
+    sunBtn.dataset.bound = '1';
+    sunBtn.addEventListener('click', () => {
+      window._analyticsState.excludeSunday = !window._analyticsState.excludeSunday;
+      renderAnalyticsStudio();
+    });
+  }
+
+  const modeGroup = document.getElementById('dailyChartModeGroup');
+  if (modeGroup && !modeGroup.dataset.bound) {
+    modeGroup.dataset.bound = '1';
+    modeGroup.querySelectorAll('.mini-seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        window._analyticsState.dailyChartMode = btn.dataset.mode || 'stacked';
+        renderAnalyticsStudio();
+      });
+    });
+  }
+}
+
+function renderCategoryRanking(dateList, excludeSleep) {
+  const container = document.getElementById('categoryRankingList');
+  const totalBadge = document.getElementById('rankingTotalBadge');
+  const subText = document.getElementById('rankingSubText');
+  if (!container) return;
+
+  const totals = {};
+  let grandTotalMin = 0;
+
+  dateList.forEach(({ dateStr }) => {
+    (state.records[dateStr] || []).forEach(r => {
+      const cat = state.categories.find(c => c.id === r.category);
+      if (!cat) return;
+      const rootCat = cat.parentId ? (state.categories.find(p => p.id === cat.parentId) || cat) : cat;
+      if (excludeSleep && isSleepCategoryObj(rootCat)) return;
+      const dur = getDurationMinutes(r.start, r.end);
+      if (dur <= 0) return;
+      totals[rootCat.id] = (totals[rootCat.id] || 0) + dur;
+      grandTotalMin += dur;
+    });
+  });
+
+  if (totalBadge) totalBadge.textContent = `总计 ${(grandTotalMin / 60).toFixed(1)}h`;
+  if (subText) {
+    subText.textContent = `全量按耗时降序排列${excludeSleep ? '（已排除睡眠）' : '（含睡眠）'} · 共 ${Object.keys(totals).length} 类`;
+  }
+
+  const sorted = Object.entries(totals)
+    .map(([id, min]) => ({ cat: state.categories.find(c => c.id === id), min }))
+    .filter(x => x.cat && x.min > 0)
+    .sort((a, b) => b.min - a.min);
+
+  if (sorted.length === 0) {
+    container.innerHTML = `<div class="analytics-empty">当前筛选区间暂无记录数据</div>`;
+    return;
+  }
+
+  const maxMin = sorted[0].min;
+  container.innerHTML = sorted.map((item, idx) => {
+    const hours = (item.min / 60).toFixed(1);
+    const pctOfTotal = grandTotalMin > 0 ? ((item.min / grandTotalMin) * 100).toFixed(1) : '0.0';
+    const barW = maxMin > 0 ? Math.max(4, Math.round((item.min / maxMin) * 100)) : 0;
+    const rankClass = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : '';
+    return `
+      <div class="ranking-row">
+        <div class="ranking-row-top">
+          <div class="ranking-name-wrap">
+            <span class="ranking-idx ${rankClass}">#${idx + 1}</span>
+            <span class="ranking-cat-name">${item.cat.icon || '📌'} ${escapeHtml(item.cat.name)}</span>
+          </div>
+          <div class="ranking-val-wrap">
+            <strong class="ranking-hours">${hours}h</strong>
+            <span class="ranking-pct">${pctOfTotal}%</span>
+          </div>
+        </div>
+        <div class="ranking-bar-track">
+          <div class="ranking-bar-fill" style="width:${barW}%;background:linear-gradient(90deg, ${item.cat.color}CC, ${item.cat.color});"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderSubCategoryBreakdown(dateList) {
+  const container = document.getElementById('subCategoryBreakdownList');
+  if (!container) return;
+
+  // 按一级母类收集有二级细分的统计
+  const parentMap = {};
+  dateList.forEach(({ dateStr }) => {
+    (state.records[dateStr] || []).forEach(r => {
+      const cat = state.categories.find(c => c.id === r.category);
+      if (!cat || !cat.parentId) return;
+      const parent = state.categories.find(p => p.id === cat.parentId);
+      if (!parent) return;
+      const dur = getDurationMinutes(r.start, r.end);
+      if (dur <= 0) return;
+      if (!parentMap[parent.id]) parentMap[parent.id] = { parent, subs: {}, total: 0 };
+      parentMap[parent.id].subs[cat.id] = (parentMap[parent.id].subs[cat.id] || 0) + dur;
+      parentMap[parent.id].total += dur;
+    });
+  });
+
+  const groups = Object.values(parentMap).sort((a, b) => b.total - a.total);
+  if (groups.length === 0) {
+    container.innerHTML = `<div class="analytics-empty">当前区间暂无二级细分时间块（如「学习 - 视频课/整理笔记」）</div>`;
+    return;
+  }
+
+  container.innerHTML = groups.map(g => {
+    const subsArr = Object.entries(g.subs)
+      .map(([sid, min]) => ({ sub: state.categories.find(c => c.id === sid), min }))
+      .filter(x => x.sub)
+      .sort((a, b) => b.min - a.min);
+
+    const segsHtml = subsArr.map(s => {
+      const pct = ((s.min / g.total) * 100).toFixed(1);
+      return `<div class="sub-stack-seg" style="width:${pct}%;background-color:${s.sub.color};" title="${escapeHtml(s.sub.name)}: ${(s.min / 60).toFixed(1)}h (${pct}%)"></div>`;
+    }).join('');
+
+    const chipsHtml = subsArr.map(s => {
+      const pct = Math.round((s.min / g.total) * 100);
+      return `
+        <span class="sub-legend-chip">
+          <i class="sub-dot" style="background:${s.sub.color};"></i>
+          <span>${s.sub.icon || ''} ${escapeHtml(s.sub.name)}</span>
+          <b>${(s.min / 60).toFixed(1)}h</b>
+          <small>(${pct}%)</small>
+        </span>
+      `;
+    }).join('');
+
+    return `
+      <div class="sub-group-box">
+        <div class="sub-group-head">
+          <span>${g.parent.icon || '📁'} <b>${escapeHtml(g.parent.name)}</b> 细分构成</span>
+          <span class="sub-group-total">${(g.total / 60).toFixed(1)}h</span>
+        </div>
+        <div class="sub-stack-bar">${segsHtml}</div>
+        <div class="sub-legend-wrap">${chipsHtml}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderHourlyRhythmGrid(dateList, excludeSleep) {
+  const grid = document.getElementById('hourlyRhythmGrid');
+  const detail = document.getElementById('hourlyRhythmDetail');
+  const insightsRow = document.getElementById('hourlyInsightsRow');
+  if (!grid) return;
+
+  const buckets = Array.from({ length: 24 }, (_, h) => ({
+    h, focus: 0, waster: 0, sleep: 0, other: 0, total: 0
+  }));
+
+  dateList.forEach(({ dateStr }) => {
+    (state.records[dateStr] || []).forEach(r => {
+      const cat = state.categories.find(c => c.id === r.category);
+      if (!cat) return;
+      const rootCat = cat.parentId ? (state.categories.find(p => p.id === cat.parentId) || cat) : cat;
+      const sMin = timeToMinutes(r.start);
+      let eMin = timeToMinutes(r.end);
+      if (eMin <= sMin) eMin += 1440;
+
+      for (let m = sMin; m < eMin;) {
+        const h = Math.floor(m / 60) % 24;
+        const nextHourBoundary = (Math.floor(m / 60) + 1) * 60;
+        const chunk = Math.min(eMin, nextHourBoundary) - m;
+        const b = buckets[h];
+        if (isSleepCategoryObj(rootCat)) {
+          b.sleep += chunk;
+        } else if (rootCat.isProductive || cat.isProductive) {
+          b.focus += chunk;
+        } else if (rootCat.isWaster || cat.isWaster) {
+          b.waster += chunk;
+        } else {
+          b.other += chunk;
+        }
+        b.total += chunk;
+        m += chunk;
+      }
+    });
+  });
+
+  let bestFocusH = null;
+  let bestFocusVal = 0;
+  let worstWasterH = null;
+  let worstWasterVal = 0;
+
+  grid.innerHTML = buckets.map(b => {
+    const activeTotal = excludeSleep ? (b.focus + b.waster + b.other) : b.total;
+    if (b.focus > bestFocusVal) { bestFocusVal = b.focus; bestFocusH = b.h; }
+    if (b.waster > worstWasterVal) { worstWasterVal = b.waster; worstWasterH = b.h; }
+
+    let bg = '#F1F5F9';
+    let color = '#64748B';
+    let tag = '空';
+
+    if (activeTotal > 0) {
+      const pairs = [
+        { k: 'focus', v: b.focus, bg: 'linear-gradient(135deg, #3B82F6, #4F46E5)', color: '#FFFFFF', tag: '⚡' },
+        { k: 'waster', v: b.waster, bg: 'linear-gradient(135deg, #FB7185, #E11D48)', color: '#FFFFFF', tag: '📱' },
+        { k: 'other', v: b.other, bg: 'linear-gradient(135deg, #34D399, #10B981)', color: '#FFFFFF', tag: '🌿' }
+      ];
+      if (!excludeSleep) {
+        pairs.push({ k: 'sleep', v: b.sleep, bg: '#CBD5E1', color: '#334155', tag: '😴' });
+      }
+      pairs.sort((x, y) => y.v - x.v);
+      const top = pairs[0];
+      bg = top.bg;
+      color = top.color;
+      tag = top.tag;
+    }
+
+    return `
+      <button type="button" class="rhythm-hour-cell" data-hour="${b.h}" style="background:${bg};color:${color};">
+        <span class="rh-hour">${String(b.h).padStart(2, '0')}</span>
+        <span class="rh-tag">${tag}</span>
+      </button>
+    `;
+  }).join('');
+
+  if (insightsRow) {
+    const focusText = bestFocusH !== null ? `⚡ 黄金专注时段：${String(bestFocusH).padStart(2, '0')}:00 ~ ${String((bestFocusH + 1) % 24).padStart(2, '0')}:00` : '⚡ 黄金专注时段：待记录';
+    const wasterText = worstWasterH !== null ? `🕳️ 高危刷手机：${String(worstWasterH).padStart(2, '0')}:00 ~ ${String((worstWasterH + 1) % 24).padStart(2, '0')}:00` : '🕳️ 高危刷手机：暂无';
+    insightsRow.innerHTML = `
+      <span class="rhythm-insight-pill focus">${focusText}</span>
+      <span class="rhythm-insight-pill waster">${wasterText}</span>
+    `;
+  }
+
+  grid.querySelectorAll('.rhythm-hour-cell').forEach(cell => {
+    cell.addEventListener('click', () => {
+      grid.querySelectorAll('.rhythm-hour-cell').forEach(c => c.classList.remove('selected'));
+      cell.classList.add('selected');
+      const h = parseInt(cell.dataset.hour, 10);
+      const b = buckets[h];
+      if (!detail) return;
+      if (b.total === 0) {
+        detail.textContent = `${String(h).padStart(2, '0')}:00 ~ ${String((h + 1) % 24).padStart(2, '0')}:00：暂无记录`;
+        return;
+      }
+      const fp = Math.round((b.focus / b.total) * 100);
+      const wp = Math.round((b.waster / b.total) * 100);
+      const sp = Math.round((b.sleep / b.total) * 100);
+      const op = Math.max(0, 100 - fp - wp - sp);
+      detail.innerHTML = `<b>${String(h).padStart(2, '0')}:00 ~ ${String((h + 1) % 24).padStart(2, '0')}:00</b> · ⚡专注 ${fp}% · 📱摸鱼 ${wp}% · 🌿日常 ${op}%${!excludeSleep ? ` · 😴睡眠 ${sp}%` : ''}`;
+    });
+  });
+}
+
+function renderDailyStructureChart(dateList, excludeSleep, mode) {
+  const ctx = document.getElementById('trendBarChart');
+  if (!ctx) return;
+
+  if (state.charts.trend) {
+    state.charts.trend.destroy();
+  }
+
+  const labels = dateList.map(d => d.label);
+
+  if (mode === 'vs') {
+    const phoneHours = [];
+    const productiveHours = [];
+    dateList.forEach(({ dateStr }) => {
+      let pDur = 0;
+      let wDur = 0;
+      (state.records[dateStr] || []).forEach(r => {
+        const dur = getDurationMinutes(r.start, r.end);
+        const cat = state.categories.find(c => c.id === r.category);
+        if (cat) {
+          if (cat.isWaster) pDur += dur;
+          if (cat.isProductive) wDur += dur;
+        }
+      });
+      phoneHours.push(Number((pDur / 60).toFixed(1)));
+      productiveHours.push(Number((wDur / 60).toFixed(1)));
+    });
+
+    state.charts.trend = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: '💻 专注产出 (h)', data: productiveHours, backgroundColor: '#3B82F6', borderRadius: 6, barPercentage: 0.65 },
+          { label: '📱 刷手机/摸鱼 (h)', data: phoneHours, backgroundColor: '#F43F5E', borderRadius: 6, barPercentage: 0.65 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.16)', borderDash: [4, 4] }, border: { display: false } },
+          x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 10, font: { size: 10 } } }
+        },
+        plugins: {
+          legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, font: { size: 11 } } }
+        }
+      }
+    });
+    return;
+  }
+
+  // 全类别堆叠模式：找出区间内总时长前 6 个主要大类，其余合并为「其他」
+  const catTotals = {};
+  dateList.forEach(({ dateStr }) => {
+    (state.records[dateStr] || []).forEach(r => {
+      const cat = state.categories.find(c => c.id === r.category);
+      if (!cat) return;
+      const rootCat = cat.parentId ? (state.categories.find(p => p.id === cat.parentId) || cat) : cat;
+      if (excludeSleep && isSleepCategoryObj(rootCat)) return;
+      catTotals[rootCat.id] = (catTotals[rootCat.id] || 0) + getDurationMinutes(r.start, r.end);
+    });
+  });
+
+  const topCatIds = Object.entries(catTotals)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(x => x[0]);
+
+  const datasets = topCatIds.map(cid => {
+    const cat = state.categories.find(c => c.id === cid);
+    const data = dateList.map(({ dateStr }) => {
+      let mins = 0;
+      (state.records[dateStr] || []).forEach(r => {
+        const rc = state.categories.find(c => c.id === r.category);
+        if (!rc) return;
+        const rootCat = rc.parentId ? (state.categories.find(p => p.id === rc.parentId) || rc) : rc;
+        if (rootCat.id === cid) mins += getDurationMinutes(r.start, r.end);
+      });
+      return Number((mins / 60).toFixed(1));
+    });
+    return {
+      label: `${cat?.icon || ''} ${cat?.name || cid}`,
+      data,
+      backgroundColor: cat?.color || '#94A3B8',
+      borderRadius: 4,
+      barPercentage: 0.68
+    };
+  });
+
+  // 合并剩余小类
+  const otherData = dateList.map(({ dateStr }) => {
+    let mins = 0;
+    (state.records[dateStr] || []).forEach(r => {
+      const rc = state.categories.find(c => c.id === r.category);
+      if (!rc) return;
+      const rootCat = rc.parentId ? (state.categories.find(p => p.id === rc.parentId) || rc) : rc;
+      if (excludeSleep && isSleepCategoryObj(rootCat)) return;
+      if (!topCatIds.includes(rootCat.id)) mins += getDurationMinutes(r.start, r.end);
+    });
+    return Number((mins / 60).toFixed(1));
+  });
+  if (otherData.some(v => v > 0)) {
+    datasets.push({ label: '📦 其他', data: otherData, backgroundColor: '#CBD5E1', borderRadius: 4, barPercentage: 0.68 });
+  }
+
+  state.charts.trend = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 10, font: { size: 10 } } },
+        y: { stacked: true, beginAtZero: true, grid: { color: 'rgba(148,163,184,0.16)', borderDash: [4, 4] }, border: { display: false } }
+      },
+      plugins: {
+        legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, font: { size: 10 }, padding: 10 } }
+      }
+    }
+  });
+}
+
+function renderEnergyFocusChart(excludeSunday) {
+  const ctx = document.getElementById('trendEnergyFocusChart');
+  if (!ctx) return;
+
+  const dateList = getAnalyticsDateList(14, excludeSunday);
+  const labels = dateList.map(d => d.label);
+  const sleepHours = [];
+  const focusHours = [];
+  const energyScores = [];
+
+  dateList.forEach(({ dateStr }) => {
+    let sMin = 0;
+    let fMin = 0;
+    (state.records[dateStr] || []).forEach(r => {
+      const cat = state.categories.find(c => c.id === r.category);
+      if (!cat) return;
+      const rootCat = cat.parentId ? (state.categories.find(p => p.id === cat.parentId) || cat) : cat;
+      const dur = getDurationMinutes(r.start, r.end);
+      if (isSleepCategoryObj(rootCat)) sMin += dur;
+      if (cat.isProductive || rootCat.isProductive) fMin += dur;
+    });
+    sleepHours.push(sMin > 0 ? Number((sMin / 60).toFixed(1)) : null);
+    focusHours.push(Number((fMin / 60).toFixed(1)));
+    const bs = state.bodyState ? state.bodyState[dateStr] : null;
+    energyScores.push(bs && bs.energy ? Number(bs.energy) : null);
+  });
+
+  if (state.charts.energyFocus) {
+    state.charts.energyFocus.destroy();
+  }
+
+  state.charts.energyFocus = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: '💻 专注 (h)',
+          data: focusHours,
+          borderColor: '#4F46E5',
+          backgroundColor: 'rgba(79, 70, 229, 0.10)',
+          fill: true,
+          tension: 0.36,
+          borderWidth: 2.5,
+          pointRadius: 3,
+          yAxisID: 'y'
+        },
+        {
+          label: '😴 睡眠 (h)',
+          data: sleepHours,
+          borderColor: '#94A3B8',
+          borderDash: [5, 4],
+          tension: 0.36,
+          spanGaps: true,
+          borderWidth: 2,
+          pointRadius: 2.5,
+          yAxisID: 'y'
+        },
+        {
+          label: '⚡ 晨起精力 (1~5分)',
+          data: energyScores,
+          borderColor: '#F59E0B',
+          backgroundColor: '#FFFFFF',
+          tension: 0.36,
+          spanGaps: true,
+          borderWidth: 2.5,
+          pointRadius: 3.5,
+          yAxisID: 'y1'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 9 }, maxTicksLimit: 8 } },
+        y: { type: 'linear', position: 'left', beginAtZero: true, grid: { color: 'rgba(148,163,184,0.14)', borderDash: [4, 4] }, border: { display: false }, ticks: { font: { size: 10 } } },
+        y1: { type: 'linear', position: 'right', min: 0, max: 5.5, grid: { display: false }, border: { display: false }, ticks: { stepSize: 1, font: { size: 10 }, color: '#D97706' } }
+      },
+      plugins: {
+        legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+function renderAnalyticsStudio() {
+  bindAnalyticsControlsOnce();
+  const st = window._analyticsState;
+
+  // 同步按钮激活态
+  document.querySelectorAll('#analyticsRangeGroup .analytics-seg-btn').forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.dataset.range, 10) === st.rangeDays);
+  });
+  const sleepBtn = document.getElementById('btnToggleExcludeSleep');
+  if (sleepBtn) sleepBtn.classList.toggle('active', st.excludeSleep);
+  const sunBtn = document.getElementById('btnToggleExcludeSunday');
+  if (sunBtn) sunBtn.classList.toggle('active', st.excludeSunday);
+  document.querySelectorAll('#dailyChartModeGroup .mini-seg-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === st.dailyChartMode);
+  });
+
+  const dateList = getAnalyticsDateList(st.rangeDays, st.excludeSunday);
+  const rangeSummary = document.getElementById('analyticsRangeSummary');
+  if (rangeSummary) {
+    const label = st.rangeDays === 1 ? '单日' : `近 ${st.rangeDays} 天`;
+    rangeSummary.textContent = `${label} · 统计 ${dateList.length} 天${st.excludeSunday && st.rangeDays > 1 ? ' (已排除周日)' : ''}`;
+  }
+
+  renderCategoryRanking(dateList, st.excludeSleep);
+  renderSubCategoryBreakdown(dateList);
+  renderHourlyRhythmGrid(dateList, st.excludeSleep);
+  renderDailyStructureChart(dateList, st.excludeSleep, st.dailyChartMode);
+  renderEnergyFocusChart(st.excludeSunday);
+}
+
 function renderTrendsTab() {
   try {
     renderLifeProgressDashboard();
@@ -4646,78 +5246,11 @@ function renderTrendsTab() {
   } catch (e) {
     console.warn('renderLifeProgressDashboard error:', e);
   }
-  const ctx = document.getElementById('trendBarChart');
-  if (!ctx) return;
-
-  // Last 7 days dates
-  const days = [];
-  const phoneHours = [];
-  const productiveHours = [];
-
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const dateLabel = `${d.getMonth() + 1}/${d.getDate()}`;
-    days.push(dateLabel);
-
-    const recs = state.records[dateStr] || [];
-    let pDur = 0;
-    let wDur = 0;
-
-    recs.forEach(r => {
-      const dur = getDurationMinutes(r.start, r.end);
-      const cat = state.categories.find(c => c.id === r.category);
-      if (cat) {
-        if (cat.isWaster) pDur += dur;
-        if (cat.isProductive) wDur += dur;
-      }
-    });
-
-    phoneHours.push((pDur / 60).toFixed(1));
-    productiveHours.push((wDur / 60).toFixed(1));
+  try {
+    renderAnalyticsStudio();
+  } catch (e) {
+    console.warn('renderAnalyticsStudio error:', e);
   }
-
-  if (state.charts.trend) {
-    state.charts.trend.destroy();
-  }
-
-  state.charts.trend = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: days,
-      datasets: [
-        {
-          label: '📱 刷手机/摸鱼 (小时)',
-          data: phoneHours,
-          backgroundColor: '#EF4444'
-        },
-        {
-          label: '💻 专注产出 (小时)',
-          data: productiveHours,
-          backgroundColor: '#3B82F6'
-        }
-      ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      scales: {
-        y: {
-          beginAtZero: true,
-          ticks: { stepSize: 1 }
-        }
-      },
-      plugins: {
-        legend: {
-          position: 'top',
-          labels: { boxWidth: 12, font: { size: 11 } }
-        }
-      }
-    }
-  });
-
-  // 渲染近期体重走势折线图 (v1.2.0)
   renderWeightTrendChart();
 }
 
