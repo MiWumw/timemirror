@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.3.0">
+  <link rel="stylesheet" href="style.css?v=2.4.0">
   <!-- Chart.js for smooth interactive data visualisations (Offline bundled) -->
   <script src="chart.umd.min.js"></script>
 </head>
@@ -24,7 +24,7 @@
       <div class="header-top">
         <div class="brand-title">
           <span>🪞 时镜</span>
-          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.3.0</span>
+          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.4.0</span>
         </div>
         <div class="date-navigator">
           <button id="prevDateBtn" class="date-nav-btn" title="前一天">◀</button>
@@ -679,8 +679,8 @@
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: #F1F5F9; padding: 10px 12px; border-radius: var(--radius-md);">
           <div>
-            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.3.0 (睡眠作息 × 5分情绪 × 自由曲线版)</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261129 · 修学游标归入立业抽屉、单日任意切日、分析卡可折叠、睡眠入睡/醒来曲线、5分情绪与多类别自由对比</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.4.0 (蓄水池智能自动+1 × 立业融合版)</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261129 · 蓄水池独立开关「跨天未记自动+1」、醒目(今日+N)角标、立业抽屉一体排版 & 云端总星盘同步</div>
           </div>
           <button id="btnOpenChangelog" class="gap-add-btn" style="padding: 6px 14px;">
             查看更新日志
@@ -910,12 +910,29 @@
         </div>
 
             <div class="changelog-timeline">
-    <!-- v2.3.0 Current -->
+    <!-- v2.4.0 Current -->
     <div class="changelog-card current">
       <div class="changelog-header">
         <div class="changelog-version">
+          <span>v2.4.0</span>
+          <span class="brand-badge" style="font-size: 0.65rem;">蓄水池智能自动+1 × 立业一体排版版</span>
+        </div>
+        <span class="changelog-date">2026-11-29</span>
+      </div>
+      <ul class="changelog-list">
+        <li><b>🔄 蓄水池「跨天未记自动 +1」（按项独立开关）</b>：中医调理、冥想、体态、护肤等按天累计的立身项目，若昨天忘记手动点也未触发入口 A，次日打开时镜自动智能补加 +1；每个蓄水池均可独立开启或关闭。</li>
+        <li><b>🏷️ 醒目 <code>(今日+1)</code> / <code>(今日+2)</code> 括号角标</b>：今日已推进过的蓄水池与修学阶段，清晰显示绿色括号角标，一眼确认不重复误点。</li>
+        <li><b>🎨 立业抽屉无缝一体排版</b>：修正修学进度游标嵌入立业抽屉时“卡片套卡片”的生硬边框，改为虚线无缝衔接。</li>
+        <li><b>☁️ 同步更新谷歌云盘总星盘与实时游标卡</b>：云端 Gemini 已同步掌握时镜 v2.4.0 自动化与 5 分制情绪标准。</li>
+      </ul>
+    </div>
+
+    <!-- v2.3.0 Previous -->
+    <div class="changelog-card">
+      <div class="changelog-header">
+        <div class="changelog-version">
           <span>v2.3.0</span>
-          <span class="brand-badge" style="font-size: 0.65rem;">睡眠作息 × 5分情绪 × 自由多类别曲线版</span>
+          <span class="future-badge" style="background: #E2E8F0; color: #64748B;">历史版本</span>
         </div>
         <span class="changelog-date">2026-11-29</span>
       </div>
@@ -1528,6 +1545,13 @@
             <label style="font-size: 0.74rem; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">节点说明 / 验收备注（选填）：</label>
             <input type="text" id="editPoolNote" class="text-input" placeholder="如：5/10/15天节点盘点，满30天复拍对比照">
           </div>
+          <label class="pool-auto-daily-cfg-row">
+            <input type="checkbox" id="editPoolAutoDaily" style="width: 18px; height: 18px; accent-color: #10B981;">
+            <span>
+              <b>🔄 跨天未记自动 +1</b>
+              <small style="display: block; color: var(--text-muted); font-weight: 400;">次日打开时镜若发现昨天既未手动+1也未通过入口A联动，自动补记 +1 天</small>
+            </span>
+          </label>
           <div id="lifePoolAdvanceRow" style="display: none; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; padding: 10px; justify-content: space-between; align-items: center; gap: 8px;">
             <span style="font-size: 0.76rem; color: #92400E; font-weight: 700;">当前阶段达标？一键清空天数开启新阶段：</span>
             <button type="button" id="btnAdvancePoolStage" class="zhixing-tool-btn" style="background: #F59E0B; color: #fff; border-color: #F59E0B; padding: 6px 12px;">🏆 晋级下阶段</button>
@@ -1586,6 +1610,6 @@
 
   </div>
 
-  <script src="app.js?v=2.3.0"></script>
+  <script src="app.js?v=2.4.0"></script>
 </body>
 </html>

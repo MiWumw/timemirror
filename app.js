@@ -402,6 +402,8 @@ const LifeProgressManager = {
       total: Math.max(1, Number(poolObj.total) || 1),
       unit: (poolObj.unit || '天').trim(),
       status: poolObj.status || 'active',
+      autoDaily: Boolean(poolObj.autoDaily),
+      lastAutoDate: poolObj.lastAutoDate || '',
       keywords: (poolObj.keywords || '').trim(),
       note: (poolObj.note || '').trim(),
       updatedAt: nowIso
@@ -455,6 +457,61 @@ const LifeProgressManager = {
   getTodayDelta(dateStr, poolId) {
     const logs = (this.getData().dailyLogs || {})[dateStr] || [];
     return logs.filter(l => l.poolId === poolId).reduce((acc, l) => acc + (l.delta || 0), 0);
+  },
+  autoRolloverMissedYesterday() {
+    if (window._autoRolloverRan) return [];
+    window._autoRolloverRan = true;
+    const todayStr = getTodayString();
+    const parts = todayStr.split('-').map(Number);
+    const yd = new Date(parts[0], parts[1] - 1, parts[2]);
+    yd.setDate(yd.getDate() - 1);
+    const yesterdayStr = `${yd.getFullYear()}-${String(yd.getMonth() + 1).padStart(2, '0')}-${String(yd.getDate()).padStart(2, '0')}`;
+
+    const data = this.getData();
+    const defaultAutoIds = ['pool_tcm', 'pool_meditation', 'pool_posture', 'pool_skincare'];
+    const autoAddedNames = [];
+    let dirty = false;
+
+    data.pools.forEach(p => {
+      if (p.autoDaily === undefined && defaultAutoIds.includes(p.id)) {
+        p.autoDaily = true;
+        dirty = true;
+      }
+      if (p.status !== 'active' || !p.autoDaily) return;
+      if (p.lastAutoDate === yesterdayStr || p.lastAutoDate === todayStr) return;
+
+      const yDelta = this.getTodayDelta(yesterdayStr, p.id);
+      if (yDelta > 0) {
+        p.lastAutoDate = yesterdayStr;
+        dirty = true;
+        return;
+      }
+      if ((p.cur || 0) < (p.total || 9999)) {
+        const prevVal = Number(p.cur || 0);
+        const nextVal = Math.min(p.total || 9999, prevVal + 1);
+        p.cur = nextVal;
+        p.lastAutoDate = yesterdayStr;
+        p.updatedAt = new Date().toISOString();
+        if (!data.dailyLogs[yesterdayStr]) data.dailyLogs[yesterdayStr] = [];
+        data.dailyLogs[yesterdayStr].push({
+          poolId: p.id,
+          poolName: p.name,
+          stageName: p.stageName,
+          fromVal: prevVal,
+          toVal: nextVal,
+          delta: 1,
+          total: p.total,
+          unit: p.unit || '天',
+          auto: true,
+          timestamp: new Date().toISOString()
+        });
+        autoAddedNames.push(p.name);
+        dirty = true;
+      }
+    });
+
+    if (dirty) this.saveData(data);
+    return autoAddedNames;
   },
   findMatchingPoolsForCategory(catName, parentName = '') {
     const combined = `${catName || ''} ${parentName || ''}`.toLowerCase();
@@ -3702,7 +3759,7 @@ function renderLearningCursorsSection() {
         const unit = stObj.unit || st.defaultUnit;
         const pct = Math.min(100, Math.round((curVal / total) * 100));
         const todayDelta = LearningCursorManager.getTodayDeltaForCourseStage(dStr, course.id, st.key);
-        const deltaBadge = todayDelta > 0 ? `<span class="cursor-today-delta">今日+${todayDelta}</span>` : '';
+        const deltaBadge = todayDelta > 0 ? `<span class="cursor-today-delta">(今日+${todayDelta})</span>` : '';
 
         return `
           <div class="cursor-stage-block">
@@ -4268,6 +4325,10 @@ function openLifePoolEditModal(poolId = null, defaultPillar = 'body') {
   document.getElementById('editPoolUnit').value = existing ? (existing.unit || '天') : '天';
   document.getElementById('editPoolKeywords').value = existing ? (existing.keywords || '') : '';
   document.getElementById('editPoolNote').value = existing ? (existing.note || '') : '';
+  const autoDailyEl = document.getElementById('editPoolAutoDaily');
+  if (autoDailyEl) {
+    autoDailyEl.checked = existing ? Boolean(existing.autoDaily) : (defaultPillar === 'body');
+  }
 
   const delBtn = document.getElementById('btnDeletePoolInModal');
   const advRow = document.getElementById('lifePoolAdvanceRow');
@@ -4329,6 +4390,7 @@ function bindLifePoolModalControls() {
         alert('请输入模块名称！');
         return;
       }
+      const existingPool = editingPoolIdInModal ? LifeProgressManager.getData().pools.find(x => x.id === editingPoolIdInModal) : null;
       LifeProgressManager.saveOrUpdatePool({
         id: editingPoolIdInModal || ('pool_' + Date.now().toString(36)),
         pillarId: document.getElementById('editPoolPillar').value,
@@ -4339,6 +4401,8 @@ function bindLifePoolModalControls() {
         cur: parseInt(document.getElementById('editPoolCur').value, 10) || 0,
         total: Math.max(1, parseInt(document.getElementById('editPoolTotal').value, 10) || 1),
         unit: document.getElementById('editPoolUnit').value.trim() || '天',
+        autoDaily: Boolean(document.getElementById('editPoolAutoDaily')?.checked),
+        lastAutoDate: existingPool ? (existingPool.lastAutoDate || '') : '',
         keywords: document.getElementById('editPoolKeywords').value.trim(),
         note: document.getElementById('editPoolNote').value.trim()
       });
@@ -4456,6 +4520,11 @@ function renderLifeProgressDashboard() {
   const root = document.getElementById('lifeProgressRootContainer');
   if (!root) return;
 
+  const autoAdded = LifeProgressManager.autoRolloverMissedYesterday();
+  if (autoAdded.length > 0 && typeof showToast === 'function') {
+    showToast(`🔄 跨天自动补录：昨日未记「${autoAdded.join('、')}」已自动 +1`);
+  }
+
   const data = LifeProgressManager.getData();
   const summary = LifeProgressManager.computeProgressSummary();
   const dStr = state ? state.currentDate : getTodayString();
@@ -4471,16 +4540,17 @@ function renderLifeProgressDashboard() {
     const pct = Math.min(100, Math.round((cur / total) * 100));
     const remain = Math.max(0, total - cur);
     const todayDelta = LifeProgressManager.getTodayDelta(dStr, p.id);
-    const deltaTag = todayDelta > 0 ? `<span class="cursor-today-delta">今日+${todayDelta}</span>` : '';
+    const deltaTag = todayDelta > 0 ? `<span class="cursor-today-delta">(今日+${todayDelta})</span>` : '';
     const statusTag = p.status === 'paused' ? `<span class="pool-status-tag paused">⏸️ 暂缓</span>` : '';
     const kwTag = p.keywords ? `<span class="pool-kw-tag" title="记录对应时间块自动触发入口 A">🔗 ${escapeHtml(p.keywords.split(/[,，]/)[0])}</span>` : '';
+    const autoBtn = `<button type="button" class="pool-auto-toggle-pill ${p.autoDaily ? 'on' : ''}" data-pid="${p.id}" title="点击切换：昨天忘点且未入口A联动时，次日是否自动+1">${p.autoDaily ? '🔄 自动+1' : '🖐️ 手动'}</button>`;
 
     return `
       <div class="cursor-stage-block life-pool-card">
         <div class="cursor-stage-top">
           <div class="cursor-stage-label" style="flex:1;min-width:0;flex-wrap:wrap;">
             <span>${p.icon || '🌟'} ${escapeHtml(p.name)}</span>
-            ${deltaTag}${statusTag}${kwTag}
+            ${deltaTag}${autoBtn}${statusTag}${kwTag}
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
             <span class="pool-pct-badge" style="color:${color};background:${color}16;border-color:${color}44;">${pct}%</span>
@@ -4669,6 +4739,16 @@ function renderLifeProgressDashboard() {
   });
   root.querySelectorAll('.btn-pool-edit').forEach(btn => {
     btn.addEventListener('click', () => openLifePoolEditModal(btn.dataset.pid));
+  });
+  root.querySelectorAll('.pool-auto-toggle-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = LifeProgressManager.getData().pools.find(x => x.id === btn.dataset.pid);
+      if (!p) return;
+      p.autoDaily = !p.autoDaily;
+      LifeProgressManager.saveOrUpdatePool(p);
+      renderLifeProgressDashboard();
+      showToast(p.autoDaily ? `🔄 已开启「${p.name}」跨天未记自动 +1` : `🖐️ 已切换「${p.name}」为纯手动模式`);
+    });
   });
   root.querySelectorAll('.btn-pool-inc').forEach(btn => {
     btn.addEventListener('click', () => {

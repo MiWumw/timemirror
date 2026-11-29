@@ -1,10 +1,10 @@
 // Service Worker for TimeMirror - Network First Strategy
-const CACHE_NAME = 'timemirror-v230-sleep-wellbeing-multicat';
+const CACHE_NAME = 'timemirror-v240-pool-autorollover-clean-career';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=2.3.0',
-  './app.js?v=2.3.0',
+  './style.css?v=2.4.0',
+  './app.js?v=2.4.0',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

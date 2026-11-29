@@ -3734,3 +3734,54 @@ body {
 .series-pill-btn:active {
   transform: scale(0.95);
 }
+
+/* 🎨 V2.4.0 立业抽屉嵌入式修学游标（消除卡片套卡片） & 自动+1开关胶囊 */
+#learningCursorsHostSlot #learningCursorsCard {
+  background: transparent;
+  border: none;
+  border-top: 1.5px dashed #CBD5E1;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 14px 0 0 0;
+  margin-top: 14px;
+}
+
+.cursor-today-delta {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #047857;
+  background: #D1FAE5;
+  border: 1px solid #6EE7B7;
+  padding: 1px 7px;
+  border-radius: 99px;
+}
+
+.pool-auto-toggle-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  border: 1px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #64748B;
+  cursor: pointer;
+}
+
+.pool-auto-toggle-pill.on {
+  background: #ECFDF5;
+  border-color: #6EE7B7;
+  color: #047857;
+}
+
+.pool-auto-daily-cfg-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  color: #166534;
+  cursor: pointer;
+}
