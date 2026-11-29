@@ -1,10 +1,10 @@
 // Service Worker for TimeMirror - Network First Strategy
-const CACHE_NAME = 'timemirror-v240-pool-autorollover-clean-career';
+const CACHE_NAME = 'timemirror-v241-career-drawer-polish';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=2.4.0',
-  './app.js?v=2.4.0',
+  './style.css?v=2.4.1',
+  './app.js?v=2.4.1',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

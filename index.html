@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.4.0">
+  <link rel="stylesheet" href="style.css?v=2.4.1">
   <!-- Chart.js for smooth interactive data visualisations (Offline bundled) -->
   <script src="chart.umd.min.js"></script>
 </head>
@@ -24,7 +24,7 @@
       <div class="header-top">
         <div class="brand-title">
           <span>🪞 时镜</span>
-          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.4.0</span>
+          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.4.1</span>
         </div>
         <div class="date-navigator">
           <button id="prevDateBtn" class="date-nav-btn" title="前一天">◀</button>
@@ -384,19 +384,16 @@
 
       <!-- 📚 修学进度游标停靠区（立业抽屉展开时自动移入立业抽屉，收起时同步收起） -->
       <div id="learningCursorsParking" style="display: none;">
-        <div class="zhixing-card" id="learningCursorsCard" style="border-left: 3px solid #3B82F6; margin-top: 10px;">
-          <div class="zhixing-card-header">
-            <div class="zhixing-title">
-              <span>📚 修学进度游标（立业分科）</span>
-              <span id="learningCursorsBadge" class="auto-save-tag" style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;">四阶段独立追踪</span>
+        <div class="learning-cursors-embedded" id="learningCursorsCard">
+          <div class="learning-subhead-bar">
+            <div class="zhixing-title" style="gap: 6px;">
+              <span>📚 修学分科</span>
+              <span id="learningCursorsBadge" class="auto-save-tag" style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;">在学 2 门</span>
             </div>
             <div class="zhixing-actions">
               <button type="button" id="btnToggleAddCourse" class="zhixing-tool-btn" style="color: var(--primary); font-weight: 700;">+ 新增课程</button>
               <button type="button" id="btnToggleArchivedCourses" class="zhixing-tool-btn" title="查看已学完归档的课程">📦 归档库</button>
             </div>
-          </div>
-          <div class="zhixing-desc">
-            新课看视频、旧课整笔记、碎片刷词卡，各阶段独立设总数与单位；点击「+ 新增」或卡片 ✏️ 可自由增删改与归档
           </div>
           <div id="learningCursorsContainer"></div>
           <div id="archivedCoursesContainer" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #CBD5E1;"></div>
@@ -679,8 +676,8 @@
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: #F1F5F9; padding: 10px 12px; border-radius: var(--radius-md);">
           <div>
-            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.4.0 (蓄水池智能自动+1 × 立业融合版)</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261129 · 蓄水池独立开关「跨天未记自动+1」、醒目(今日+N)角标、立业抽屉一体排版 & 云端总星盘同步</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.4.1 (立业抽屉视觉对齐精修版)</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261129 · 移除双层左蓝条，精简修学分科头部，统一代码动画与修学课程卡片对齐观感</div>
           </div>
           <button id="btnOpenChangelog" class="gap-add-btn" style="padding: 6px 14px;">
             查看更新日志
@@ -910,12 +907,26 @@
         </div>
 
             <div class="changelog-timeline">
-    <!-- v2.4.0 Current -->
+    <!-- v2.4.1 Current -->
     <div class="changelog-card current">
       <div class="changelog-header">
         <div class="changelog-version">
+          <span>v2.4.1</span>
+          <span class="brand-badge" style="font-size: 0.65rem;">立业抽屉视觉对齐精修版</span>
+        </div>
+        <span class="changelog-date">2026-11-29</span>
+      </div>
+      <ul class="changelog-list">
+        <li><b>🎨 视觉对齐与去噪精修</b>：彻底移除立业抽屉与修学游标左侧重复的竖蓝条，改为顶部细色条与极简单行「📚 修学分科」标题栏，让《黄帝内经》《针灸大成》与《代码动画工作流》保持完全一致的宽度与卡片对齐度。</li>
+      </ul>
+    </div>
+
+    <!-- v2.4.0 Previous -->
+    <div class="changelog-card">
+      <div class="changelog-header">
+        <div class="changelog-version">
           <span>v2.4.0</span>
-          <span class="brand-badge" style="font-size: 0.65rem;">蓄水池智能自动+1 × 立业一体排版版</span>
+          <span class="future-badge" style="background: #E2E8F0; color: #64748B;">历史版本</span>
         </div>
         <span class="changelog-date">2026-11-29</span>
       </div>
@@ -1610,6 +1621,6 @@
 
   </div>
 
-  <script src="app.js?v=2.4.0"></script>
+  <script src="app.js?v=2.4.1"></script>
 </body>
 </html>

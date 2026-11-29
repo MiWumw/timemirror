@@ -3735,15 +3735,43 @@ body {
   transform: scale(0.95);
 }
 
-/* 🎨 V2.4.0 立业抽屉嵌入式修学游标（消除卡片套卡片） & 自动+1开关胶囊 */
+/* 🎨 V2.4.0 ~ V2.4.1 立业抽屉嵌入式修学游标（消除双蓝条与卡片套卡片，统一宽度对齐） */
 #learningCursorsHostSlot #learningCursorsCard {
   background: transparent;
-  border: none;
-  border-top: 1.5px dashed #CBD5E1;
+  border: none !important;
+  border-top: 1.5px dashed #CBD5E1 !important;
   border-radius: 0;
   box-shadow: none;
   padding: 14px 0 0 0;
   margin-top: 14px;
+}
+
+.learning-subhead-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+#learningCursorsHostSlot .learning-course-card {
+  margin-top: 10px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+}
+
+#learningCursorsHostSlot .learning-stages-list {
+  gap: 8px;
+}
+
+#learningCursorsHostSlot .cursor-stage-block {
+  background: #F8FAFC;
+  border: 1px solid #EEF2F6;
+  padding: 8px 10px;
 }
 
 .cursor-today-delta {

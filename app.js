@@ -4608,7 +4608,7 @@ function renderLifeProgressDashboard() {
     const dormantPools = data.pools.filter(p => p.pillarId === activePil.id && p.status === 'dormant');
 
     drawerHtml = `
-      <div class="zhixing-card life-pillar-card life-pillar-drawer" style="border-left: 4px solid ${activePil.color};">
+      <div class="zhixing-card life-pillar-card life-pillar-drawer" style="border-top: 3px solid ${activePil.color};">
         <div class="zhixing-card-header">
           <div class="zhixing-title">
             <span>${activePil.icon} ${escapeHtml(activePil.name)}支柱</span>
