@@ -6,6 +6,12 @@
 
 ---
 
+## [2026-11-29 16:17] 任务：v2.1.1 版本中心同步 & 更新日志清理
+- **决策来源**：用户反馈设置页「版本与迭代中心」仍显示 `v1.5.0`，且更新日志弹窗缺少 `v2.1.0` 记录并残留旧版 `v1.1.0 规划中` 与 `v2.0.0 长远路线`
+- **改动文件**：`index.html`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`（同步升至 `v2.1.1`）。
+
+---
+
 ## [2026-11-29 16:09] 任务：v2.1.0 极光灯塔 × Bento 抽屉 × 全屏沉浸星图视觉升级
 - **决策来源**：用户反馈 v2.0.0 生命阶段图谱不够沉浸美观，且希望每个具体蓄水池都像顶层一样显示清晰百分比，并拍板融合方案 A（极光灯塔+加粗能量条+独立百分比）+ 方案 B（全屏沉浸星图）+ 方案 C（三支柱 Bento 瓷砖点选抽屉）
 - **改动文件**：`app.js`（`buildSvgRing`、`renderImmersiveCosmosModal`、`renderLifeProgressDashboard` Bento 抽屉切换、蓄水池及修学游标百分比徽章）、`index.html`（`#lifeImmersiveModal`、版本升至 `v2.1.0`）、`style.css`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`。

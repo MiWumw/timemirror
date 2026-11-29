@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.1.0">
+  <link rel="stylesheet" href="style.css?v=2.1.1">
   <!-- Chart.js for smooth interactive data visualisations (Offline bundled) -->
   <script src="chart.umd.min.js"></script>
 </head>
@@ -24,7 +24,7 @@
       <div class="header-top">
         <div class="brand-title">
           <span>🪞 时镜</span>
-          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.1.0</span>
+          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.1.1</span>
         </div>
         <div class="date-navigator">
           <button id="prevDateBtn" class="date-nav-btn" title="前一天">◀</button>
@@ -501,8 +501,8 @@
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: #F1F5F9; padding: 10px 12px; border-radius: var(--radius-md);">
           <div>
-            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v1.5.0 (全设备谷歌云端硬核同步版)</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261117 · Google Apps Script 谷歌云桥直连、多设备状态无缝漫游、纯云端免局域网直通</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.1.1 (极光灯塔 × 沉浸星图版)</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261129 · 极光灯塔、三支柱 Bento 抽屉、蓄水池百分比徽章、全屏沉浸星图 & 谷歌云桥双通道</div>
           </div>
           <button id="btnOpenChangelog" class="gap-add-btn" style="padding: 6px 14px;">
             查看更新日志
@@ -732,12 +732,42 @@
         </div>
 
             <div class="changelog-timeline">
-    <!-- v2.0.0 Current -->
+    <!-- v2.1.1 Current -->
     <div class="changelog-card current">
       <div class="changelog-header">
         <div class="changelog-version">
+          <span>v2.1.1</span>
+          <span class="brand-badge" style="font-size: 0.65rem;">版本中心同步 & 日志精简修正版</span>
+        </div>
+        <span class="changelog-date">2026-11-29</span>
+      </div>
+      <ul class="changelog-list">
+        <li><b>🔧 同步设置页版本中心与更新日志</b>：修复设置页「版本与迭代中心」仍停留在 <code>v1.5.0</code> 的显示遗漏，补全 <code>v2.1.0</code> 更新记录，并清理底部已过时的 <code>v1.1.0 规划中</code> 与 <code>v2.0.0 长远路线</code> 占位卡片。</li>
+      </ul>
+    </div>
+
+    <!-- v2.1.0 Previous -->
+    <div class="changelog-card">
+      <div class="changelog-header">
+        <div class="changelog-version">
+          <span>v2.1.0</span>
+          <span class="future-badge" style="background: #E2E8F0; color: #64748B;">历史版本</span>
+        </div>
+        <span class="changelog-date">2026-11-29</span>
+      </div>
+      <ul class="changelog-list">
+        <li><b>🌌 极光灯塔主卡 & 加粗能量蓄水池</b>：L0 顶层卡片升级为深邃极光渐变面板并配备发光 SVG 进度环；每个蓄水池卡片新增 <b>高亮独立百分比徽章 (如 <code>47%</code>) + 剩余天数 + 18px 加粗渐变能量槽</b>，修学进度游标各阶段同步补齐百分比。</li>
+        <li><b>🧩 三大支柱 Bento 瓷砖抽屉</b>：立身 / 立业 / 立命并排一屏展示，点击瓷砖丝滑展开/收起对应蓄水池抽屉，告别长列表滚动疲劳。</li>
+        <li><b>🔭 全屏沉浸星图模式</b>：点击极光灯塔右上角【🔭 沉浸全览】，进入无干扰暗夜星图浮层，直观俯瞰 L0 → 三大支柱 → 全量蓄水池进度。</li>
+      </ul>
+    </div>
+
+    <!-- v2.0.0 Previous -->
+    <div class="changelog-card">
+      <div class="changelog-header">
+        <div class="changelog-version">
           <span>v2.0.0</span>
-          <span class="brand-badge" style="font-size: 0.65rem;">里程碑大版本 · 全景阶段图谱 & 通用蓄水池 & 双向云同步版</span>
+          <span class="future-badge" style="background: #E2E8F0; color: #64748B;">历史版本</span>
         </div>
         <span class="changelog-date">2026-11-29</span>
       </div>
@@ -1119,38 +1149,6 @@
               <li><b>🔒 本地优先架构</b>：全离线运行，隐私完全属于自己，支持数据一键 JSON 备份与恢复。</li>
             </ul>
           </div>
-
-          <!-- Future Plan v1.1.0 -->
-          <div class="changelog-card">
-            <div class="changelog-header">
-              <div class="changelog-version">
-                <span>v1.1.0</span>
-                <span class="future-badge">规划中</span>
-              </div>
-              <span class="changelog-date">近期迭代</span>
-            </div>
-            <ul class="changelog-list">
-              <li><b>🎨 自定义分类与调色板</b>：支持自由新增、重命名分类并自选代表颜色。</li>
-              <li><b>🖼️ 复盘战报长图分享</b>：支持一键将今日时间图谱和反思心得渲染为精致长图。</li>
-              <li><b>📱 平板与横屏排版适配</b>：优化 iPad、折叠屏双栏分屏视图体验。</li>
-            </ul>
-          </div>
-
-          <!-- Future Roadmap v2.0.0 -->
-          <div class="changelog-card">
-            <div class="changelog-header">
-              <div class="changelog-version">
-                <span>v2.0.0</span>
-                <span class="future-badge">长远路线</span>
-              </div>
-              <span class="changelog-date">未来演进</span>
-            </div>
-            <ul class="changelog-list">
-              <li><b>🍎 多平台原生客户端</b>：支持封装为 iOS / iPadOS 原生 App 以及 Windows 桌面客户端。</li>
-              <li><b>☁️ 可选多设备加密同步</b>：在保留本地优先的前提下，支持私有云/WebDAV多端无感同步。</li>
-              <li><b>🧩 矩阵生态融合</b>：支持与未来新增的习惯管理、记事随笔等新 APP 互联聚合。</li>
-            </ul>
-          </div>
         </div>
       </div>
     </div>
@@ -1376,6 +1374,6 @@
 
   </div>
 
-  <script src="app.js?v=2.1.0"></script>
+  <script src="app.js?v=2.1.1"></script>
 </body>
 </html>
