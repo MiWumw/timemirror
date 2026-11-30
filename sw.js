@@ -1,10 +1,10 @@
 // Service Worker for TimeMirror - Network First Strategy
-const CACHE_NAME = 'timemirror-v261-anchor-badge-align';
+const CACHE_NAME = 'timemirror-v262-anchor-right-align';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=2.6.1',
-  './app.js?v=2.6.1',
+  './style.css?v=2.6.2',
+  './app.js?v=2.6.2',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

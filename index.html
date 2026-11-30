@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.6.1">
+  <link rel="stylesheet" href="style.css?v=2.6.2">
   <!-- Chart.js for smooth interactive data visualisations (Offline bundled) -->
   <script src="chart.umd.min.js"></script>
 </head>
@@ -24,7 +24,7 @@
       <div class="header-top">
         <div class="brand-title">
           <span>🪞 时镜</span>
-          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.6.1</span>
+          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.6.2</span>
         </div>
         <div class="date-navigator">
           <button id="prevDateBtn" class="date-nav-btn" title="前一天">◀</button>
@@ -694,7 +694,7 @@
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: #F1F5F9; padding: 10px 12px; border-radius: var(--radius-md);">
           <div>
-            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.6.1 (冥想基准日补全 & 徽章对齐精修版)</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.6.2 (基准日徽章右对齐精修版)</div>
             <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261130 · 补全心理冥想 11-28 起始基准日，基准日期徽章独立成行左对齐，告别左右错位</div>
           </div>
           <button id="btnOpenChangelog" class="gap-add-btn" style="padding: 6px 14px;">
@@ -925,12 +925,26 @@
         </div>
 
             <div class="changelog-timeline">
-    <!-- v2.6.1 Current -->
+    <!-- v2.6.2 Current -->
     <div class="changelog-card current">
       <div class="changelog-header">
         <div class="changelog-version">
+          <span>v2.6.2</span>
+          <span class="brand-badge" style="font-size: 0.65rem;">基准日徽章右对齐精修版</span>
+        </div>
+        <span class="changelog-date">2026-11-30</span>
+      </div>
+      <ul class="changelog-list">
+        <li><b>📐 基准日期徽章右对齐</b>：将 <code>📅 XX起 · 应第X天</code> 独立行调整为右对齐，与右下角 <code>− / +1</code> 按钮视觉对齐，卡片观感更平衡清爽。</li>
+      </ul>
+    </div>
+
+    <!-- v2.6.1 Previous -->
+    <div class="changelog-card">
+      <div class="changelog-header">
+        <div class="changelog-version">
           <span>v2.6.1</span>
-          <span class="brand-badge" style="font-size: 0.65rem;">冥想基准日补全 & 徽章对齐精修版</span>
+          <span class="future-badge" style="background: #E2E8F0; color: #64748B;">历史版本</span>
         </div>
         <span class="changelog-date">2026-11-30</span>
       </div>
@@ -1687,6 +1701,6 @@
 
   </div>
 
-  <script src="app.js?v=2.6.1"></script>
+  <script src="app.js?v=2.6.2"></script>
 </body>
 </html>

@@ -6,6 +6,12 @@
 
 ---
 
+## [2026-11-30 20:08] 任务：v2.6.2 基准日徽章右对齐样式微调
+- **决策来源**：用户反馈基准日期徽章置于左侧不好看，要求移至右侧对齐
+- **改动文件**：`style.css`（`.pool-anchor-row` 增加 `justify-content: flex-end;`）、`index.html`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`（同步升至 `v2.6.2`）。
+
+---
+
 ## [2026-11-30 19:57] 任务：v2.6.1 补全冥想基准日 + 基准日徽章左对齐 + 固化 SemVer 规范
 - **决策来源**：用户反馈版本号需严格区分 `0.0.1` 补丁与 `0.1.0` 次版本、心理冥想缺少起始基准日、各卡片基准徽章时左时右不对称
 - **改动文件**：`d:\fzl\fs\AGENTS.md`（新增第4条 SemVer 规范）、`index.html`、`app.js`、`style.css`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`（同步升至 `v2.6.1`）。
