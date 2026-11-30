@@ -367,10 +367,10 @@ const DEFAULT_LIFE_PROGRESS = {
     { id: 'mind', name: '立命', icon: '🌌', desc: '精神通透 · 心性自由', weight: 20, color: '#8B5CF6' }
   ],
   pools: [
-    { id: 'pool_tcm', pillarId: 'body', name: '中医调理', icon: '🌿', stageName: '阶段二 · 生脉饮加减', cur: 7, total: 15, unit: '天', status: 'active', keywords: '', note: '5/10/15天节点动态盘点', updatedAt: '2026-11-29T08:00:00Z' },
-    { id: 'pool_meditation', pillarId: 'body', name: '心理冥想', icon: '🧘', stageName: '阶段一 ·《李冉在冥想》', cur: 2, total: 54, unit: '天', status: 'active', keywords: '冥想', note: '每晚睡前听1集导引', updatedAt: '2026-11-29T08:00:00Z' },
-    { id: 'pool_posture', pillarId: 'body', name: '体态修正', icon: '📐', stageName: '阶段一 · 三靶点与双呼吸', cur: 3, total: 30, unit: '天', status: 'active', keywords: '体态,运动,健康,八段锦', note: '满30天复拍对比照', updatedAt: '2026-11-29T08:00:00Z' },
-    { id: 'pool_skincare', pillarId: 'body', name: '外表护肤', icon: '✨', stageName: '阶段一 · 建立耐受与补水', cur: 3, total: 30, unit: '天', status: 'active', keywords: '洗漱,护肤', note: '晨水乳 + 晚双轨交替', updatedAt: '2026-11-29T08:00:00Z' },
+    { id: 'pool_tcm', pillarId: 'body', name: '中医调理', icon: '🌿', stageName: '阶段二 · 生脉饮加减', cur: 8, total: 15, unit: '天', startDate: '2026-11-23', autoDaily: true, status: 'active', keywords: '', note: '5/10/15天节点动态盘点', updatedAt: '2026-11-29T08:00:00Z' },
+    { id: 'pool_meditation', pillarId: 'body', name: '心理冥想', icon: '🧘', stageName: '阶段一 ·《李冉在冥想》', cur: 2, total: 54, unit: '天', startDate: '', autoDaily: false, status: 'active', keywords: '冥想', note: '每晚睡前听1集导引', updatedAt: '2026-11-29T08:00:00Z' },
+    { id: 'pool_posture', pillarId: 'body', name: '体态修正', icon: '📐', stageName: '阶段一 · 三靶点与双呼吸', cur: 4, total: 30, unit: '天', startDate: '2026-11-27', autoDaily: true, status: 'active', keywords: '体态,运动,健康,八段锦', note: '满30天复拍对比照', updatedAt: '2026-11-29T08:00:00Z' },
+    { id: 'pool_skincare', pillarId: 'body', name: '外表护肤', icon: '✨', stageName: '阶段一 · 建立耐受与补水', cur: 4, total: 30, unit: '天', startDate: '2026-11-27', autoDaily: true, status: 'active', keywords: '洗漱,护肤', note: '晨水乳 + 晚双轨交替', updatedAt: '2026-11-29T08:00:00Z' },
     { id: 'pool_clothing', pillarId: 'body', name: '穿衣打扮', icon: '👔', stageName: 'Lv.0 休眠储备', cur: 0, total: 10, unit: '套', status: 'dormant', keywords: '穿衣,购物', note: '待体态护肤跑顺后点亮', updatedAt: '2026-11-29T08:00:00Z' },
     { id: 'pool_speech', pillarId: 'body', name: '谈吐气质', icon: '🎙️', stageName: 'Lv.0 休眠储备', cur: 0, total: 21, unit: '天', status: 'dormant', keywords: '谈吐,口才', note: '待点亮', updatedAt: '2026-11-29T08:00:00Z' },
     { id: 'pool_codeanim', pillarId: 'career', name: '代码动画工作流', icon: '🎬', stageName: '阶段一 · 稳定量产', cur: 0, total: 12, unit: '篇', status: 'active', keywords: '深度工作,代码动画', note: '打磨脚本-代码-渲染流水线', updatedAt: '2026-11-29T08:00:00Z' },
@@ -402,6 +402,7 @@ const LifeProgressManager = {
       total: Math.max(1, Number(poolObj.total) || 1),
       unit: (poolObj.unit || '天').trim(),
       status: poolObj.status || 'active',
+      startDate: (poolObj.startDate || '').trim(),
       autoDaily: Boolean(poolObj.autoDaily),
       lastAutoDate: poolObj.lastAutoDate || '',
       keywords: (poolObj.keywords || '').trim(),
@@ -433,6 +434,7 @@ const LifeProgressManager = {
 
     p.cur = nextVal;
     if (p.status === 'dormant' && nextVal > 0) p.status = 'active';
+    p.lastAutoDate = getTodayString();
     p.updatedAt = new Date().toISOString();
 
     const dKey = dateStr || (state ? state.currentDate : getTodayString());
@@ -458,60 +460,76 @@ const LifeProgressManager = {
     const logs = (this.getData().dailyLogs || {})[dateStr] || [];
     return logs.filter(l => l.poolId === poolId).reduce((acc, l) => acc + (l.delta || 0), 0);
   },
-  autoRolloverMissedYesterday() {
-    if (window._autoRolloverRan) return [];
-    window._autoRolloverRan = true;
+  getExpectedDayByStartDate(startDateStr, targetDateStr, total = 9999) {
+    if (!startDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(startDateStr)) return null;
+    const tStr = targetDateStr || getTodayString();
+    const [sy, sm, sd] = startDateStr.split('-').map(Number);
+    const [ty, tm, td] = tStr.split('-').map(Number);
+    const sDt = new Date(sy, sm - 1, sd);
+    const tDt = new Date(ty, tm - 1, td);
+    const diffDays = Math.floor((tDt - sDt) / 86400000) + 1;
+    if (diffDays <= 0) return 0;
+    return Math.min(total || 9999, diffDays);
+  },
+  syncPoolsByStartDate() {
+    if (window._startDateSyncRan) return [];
+    window._startDateSyncRan = true;
     const todayStr = getTodayString();
-    const parts = todayStr.split('-').map(Number);
-    const yd = new Date(parts[0], parts[1] - 1, parts[2]);
-    yd.setDate(yd.getDate() - 1);
-    const yesterdayStr = `${yd.getFullYear()}-${String(yd.getMonth() + 1).padStart(2, '0')}-${String(yd.getDate()).padStart(2, '0')}`;
-
     const data = this.getData();
-    const defaultAutoIds = ['pool_tcm', 'pool_meditation', 'pool_posture', 'pool_skincare'];
-    const autoAddedNames = [];
+    const defaultStartMap = {
+      pool_tcm: '2026-11-23',
+      pool_posture: '2026-11-27',
+      pool_skincare: '2026-11-27'
+    };
+    const syncedNames = [];
     let dirty = false;
 
     data.pools.forEach(p => {
-      if (p.autoDaily === undefined && defaultAutoIds.includes(p.id)) {
-        p.autoDaily = true;
+      // 为已知周期型项目一次性补全起始基准日（若未曾设置）
+      if (p.startDate === undefined && defaultStartMap[p.id]) {
+        p.startDate = defaultStartMap[p.id];
+        if (p.autoDaily === undefined) p.autoDaily = true;
         dirty = true;
       }
-      if (p.status !== 'active' || !p.autoDaily) return;
-      if (p.lastAutoDate === yesterdayStr || p.lastAutoDate === todayStr) return;
+      // 冥想不再盲目跨天自动+1，默认改回手动/入口A联动（除非用户自己设了起始日并开启对齐）
+      if (p.id === 'pool_meditation' && !p.startDate && p.autoDaily) {
+        p.autoDaily = false;
+        dirty = true;
+      }
+      if (p.status !== 'active' || !p.autoDaily || !p.startDate) return;
+      if (p.lastAutoDate === todayStr) return;
 
-      const yDelta = this.getTodayDelta(yesterdayStr, p.id);
-      if (yDelta > 0) {
-        p.lastAutoDate = yesterdayStr;
-        dirty = true;
-        return;
-      }
-      if ((p.cur || 0) < (p.total || 9999)) {
+      const expected = this.getExpectedDayByStartDate(p.startDate, todayStr, p.total);
+      if (expected !== null && p.cur !== expected) {
         const prevVal = Number(p.cur || 0);
-        const nextVal = Math.min(p.total || 9999, prevVal + 1);
-        p.cur = nextVal;
-        p.lastAutoDate = yesterdayStr;
+        p.cur = expected;
+        p.lastAutoDate = todayStr;
         p.updatedAt = new Date().toISOString();
-        if (!data.dailyLogs[yesterdayStr]) data.dailyLogs[yesterdayStr] = [];
-        data.dailyLogs[yesterdayStr].push({
-          poolId: p.id,
-          poolName: p.name,
-          stageName: p.stageName,
-          fromVal: prevVal,
-          toVal: nextVal,
-          delta: 1,
-          total: p.total,
-          unit: p.unit || '天',
-          auto: true,
-          timestamp: new Date().toISOString()
-        });
-        autoAddedNames.push(p.name);
+        if (expected > prevVal) {
+          if (!data.dailyLogs[todayStr]) data.dailyLogs[todayStr] = [];
+          data.dailyLogs[todayStr].push({
+            poolId: p.id,
+            poolName: p.name,
+            stageName: p.stageName,
+            fromVal: prevVal,
+            toVal: expected,
+            delta: expected - prevVal,
+            total: p.total,
+            unit: p.unit || '天',
+            auto: true,
+            timestamp: new Date().toISOString()
+          });
+        }
+        syncedNames.push(`${p.name}(第${expected}天)`);
+        dirty = true;
+      } else {
+        p.lastAutoDate = todayStr;
         dirty = true;
       }
     });
 
     if (dirty) this.saveData(data);
-    return autoAddedNames;
+    return syncedNames;
   },
   findMatchingPoolsForCategory(catName, parentName = '') {
     const combined = `${catName || ''} ${parentName || ''}`.toLowerCase();
@@ -4451,9 +4469,11 @@ function openLifePoolEditModal(poolId = null, defaultPillar = 'body') {
   document.getElementById('editPoolUnit').value = existing ? (existing.unit || '天') : '天';
   document.getElementById('editPoolKeywords').value = existing ? (existing.keywords || '') : '';
   document.getElementById('editPoolNote').value = existing ? (existing.note || '') : '';
+  const startDateEl = document.getElementById('editPoolStartDate');
+  if (startDateEl) startDateEl.value = existing ? (existing.startDate || '') : '';
   const autoDailyEl = document.getElementById('editPoolAutoDaily');
   if (autoDailyEl) {
-    autoDailyEl.checked = existing ? Boolean(existing.autoDaily) : (defaultPillar === 'body');
+    autoDailyEl.checked = existing ? Boolean(existing.autoDaily) : false;
   }
 
   const delBtn = document.getElementById('btnDeletePoolInModal');
@@ -4503,10 +4523,12 @@ function bindLifePoolModalControls() {
       const nextTotal = prompt('输入新阶段目标总数（如：15）：', document.getElementById('editPoolTotal').value);
       if (nextTotal === null) return;
       document.getElementById('editPoolStageName').value = nextStageName.trim();
-      document.getElementById('editPoolCur').value = 0;
+      document.getElementById('editPoolCur').value = 1;
       document.getElementById('editPoolTotal').value = Math.max(1, parseInt(nextTotal, 10) || 15);
+      const sdEl = document.getElementById('editPoolStartDate');
+      if (sdEl) sdEl.value = getTodayString();
       document.getElementById('editPoolStatus').value = 'active';
-      showToast('🏆 已预设新阶段，点击保存即可开启！');
+      showToast('🏆 已预设新阶段与今日起始基准，点击保存即可开启！');
     });
   }
   if (saveBtn) {
@@ -4527,6 +4549,7 @@ function bindLifePoolModalControls() {
         cur: parseInt(document.getElementById('editPoolCur').value, 10) || 0,
         total: Math.max(1, parseInt(document.getElementById('editPoolTotal').value, 10) || 1),
         unit: document.getElementById('editPoolUnit').value.trim() || '天',
+        startDate: document.getElementById('editPoolStartDate')?.value || '',
         autoDaily: Boolean(document.getElementById('editPoolAutoDaily')?.checked),
         lastAutoDate: existingPool ? (existingPool.lastAutoDate || '') : '',
         keywords: document.getElementById('editPoolKeywords').value.trim(),
@@ -4646,9 +4669,9 @@ function renderLifeProgressDashboard() {
   const root = document.getElementById('lifeProgressRootContainer');
   if (!root) return;
 
-  const autoAdded = LifeProgressManager.autoRolloverMissedYesterday();
-  if (autoAdded.length > 0 && typeof showToast === 'function') {
-    showToast(`🔄 跨天自动补录：昨日未记「${autoAdded.join('、')}」已自动 +1`);
+  const syncedNames = LifeProgressManager.syncPoolsByStartDate();
+  if (syncedNames.length > 0 && typeof showToast === 'function') {
+    showToast(`📅 已按起始日对齐：${syncedNames.join('、')}`);
   }
 
   const data = LifeProgressManager.getData();
@@ -4666,10 +4689,21 @@ function renderLifeProgressDashboard() {
     const pct = Math.min(100, Math.round((cur / total) * 100));
     const remain = Math.max(0, total - cur);
     const todayDelta = LifeProgressManager.getTodayDelta(dStr, p.id);
-    const deltaTag = todayDelta > 0 ? `<span class="cursor-today-delta">(今日+${todayDelta})</span>` : '';
+    const deltaTag = todayDelta > 0
+      ? `<span class="cursor-today-delta">(今日+${todayDelta})</span>`
+      : (todayDelta < 0 ? `<span class="cursor-today-delta neg">(今日${todayDelta})</span>` : '');
     const statusTag = p.status === 'paused' ? `<span class="pool-status-tag paused">⏸️ 暂缓</span>` : '';
     const kwTag = p.keywords ? `<span class="pool-kw-tag" title="记录对应时间块自动触发入口 A">🔗 ${escapeHtml(p.keywords.split(/[,，]/)[0])}</span>` : '';
-    const autoBtn = `<button type="button" class="pool-auto-toggle-pill ${p.autoDaily ? 'on' : ''}" data-pid="${p.id}" title="点击切换：昨天忘点且未入口A联动时，次日是否自动+1">${p.autoDaily ? '🔄 自动+1' : '🖐️ 手动'}</button>`;
+    const expectedDay = p.startDate ? LifeProgressManager.getExpectedDayByStartDate(p.startDate, dStr, total) : null;
+    const anchorTag = p.startDate
+      ? `<span class="pool-anchor-tag">📅 ${p.startDate.slice(5)}起 · 应第${expectedDay}天</span>`
+      : '';
+    const syncMismatchBtn = (expectedDay !== null && cur !== expectedDay)
+      ? `<button type="button" class="pool-sync-expected-btn" data-pid="${p.id}" data-expected="${expectedDay}" title="一键对齐到今日基准天数">⚡ 对齐第${expectedDay}天</button>`
+      : '';
+    const autoBtn = p.startDate
+      ? `<button type="button" class="pool-auto-toggle-pill ${p.autoDaily ? 'on' : ''}" data-pid="${p.id}" title="点击切换：是否每天自动按起始基准日对齐天数">${p.autoDaily ? '🔄 日历对齐' : '🖐️ 手动'}</button>`
+      : `<span class="pool-auto-toggle-pill" style="cursor:default;opacity:0.75;" title="未设起始基准日，按手动/入口A累计">🖐️ 手动累计</span>`;
 
     return `
       <div class="cursor-stage-block life-pool-card">
@@ -4683,12 +4717,14 @@ function renderLifeProgressDashboard() {
             <button type="button" class="cursor-val-pill btn-pool-set-val" data-pid="${p.id}" title="点击直接设值">
               <b>${cur}</b> / ${total} ${escapeHtml(p.unit || '天')}
             </button>
-            <button type="button" class="zhixing-tool-btn btn-pool-edit" data-pid="${p.id}" title="编辑阶段/总数/关联词">✏️</button>
+            <button type="button" class="zhixing-tool-btn btn-pool-edit" data-pid="${p.id}" title="编辑阶段/起始日/总数">✏️</button>
           </div>
         </div>
         <div class="pool-stage-subline">
           <span>${escapeHtml(p.stageName || '')}</span>
           <span class="pool-remain-hint">${remain === 0 ? ' · 🎉 已达标' : ` · 还差 ${remain} ${escapeHtml(p.unit || '天')}`}</span>
+          ${anchorTag}
+          ${syncMismatchBtn}
           ${p.note ? `<span style="opacity:0.75;"> · ${escapeHtml(p.note)}</span>` : ''}
         </div>
         <div class="cursor-stage-bottom">
@@ -4866,14 +4902,29 @@ function renderLifeProgressDashboard() {
   root.querySelectorAll('.btn-pool-edit').forEach(btn => {
     btn.addEventListener('click', () => openLifePoolEditModal(btn.dataset.pid));
   });
-  root.querySelectorAll('.pool-auto-toggle-pill').forEach(btn => {
+  root.querySelectorAll('.pool-auto-toggle-pill[data-pid]').forEach(btn => {
     btn.addEventListener('click', () => {
       const p = LifeProgressManager.getData().pools.find(x => x.id === btn.dataset.pid);
       if (!p) return;
       p.autoDaily = !p.autoDaily;
+      if (p.autoDaily && p.startDate) {
+        const exp = LifeProgressManager.getExpectedDayByStartDate(p.startDate, dStr, p.total);
+        if (exp !== null) p.cur = exp;
+      }
       LifeProgressManager.saveOrUpdatePool(p);
       renderLifeProgressDashboard();
-      showToast(p.autoDaily ? `🔄 已开启「${p.name}」跨天未记自动 +1` : `🖐️ 已切换「${p.name}」为纯手动模式`);
+      showToast(p.autoDaily ? `🔄 已开启「${p.name}」按起始日自动对齐` : `🖐️ 已切换「${p.name}」为纯手动模式`);
+    });
+  });
+  root.querySelectorAll('.pool-sync-expected-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const exp = parseInt(btn.dataset.expected, 10);
+      if (isNaN(exp)) return;
+      const res = LifeProgressManager.advancePool(btn.dataset.pid, exp, true, dStr);
+      if (res) {
+        renderLifeProgressDashboard();
+        showToast(`⚡ 已将「${res.pool.name}」对齐至今日基准第 ${exp} ${res.pool.unit || '天'}`);
+      }
     });
   });
   root.querySelectorAll('.btn-pool-inc').forEach(btn => {

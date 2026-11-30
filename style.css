@@ -3896,6 +3896,36 @@ body {
   font-family: inherit;
 }
 
+.cursor-today-delta.neg {
+  color: #B45309;
+  background: #FEF3C7;
+  border-color: #FCD34D;
+}
+
+.pool-anchor-tag {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #4338CA;
+  background: #EEF2FF;
+  border: 1px solid #C7D2FE;
+  padding: 0px 6px;
+  border-radius: 99px;
+}
+
+.pool-sync-expected-btn {
+  margin-left: 4px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: #F59E0B;
+  border: none;
+  padding: 1px 8px;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
 .weekly-plan-textarea:focus {
   outline: none;
   border-color: #6366F1;

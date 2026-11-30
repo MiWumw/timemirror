@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.5.0">
+  <link rel="stylesheet" href="style.css?v=2.6.0">
   <!-- Chart.js for smooth interactive data visualisations (Offline bundled) -->
   <script src="chart.umd.min.js"></script>
 </head>
@@ -24,7 +24,7 @@
       <div class="header-top">
         <div class="brand-title">
           <span>🪞 时镜</span>
-          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.5.0</span>
+          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.6.0</span>
         </div>
         <div class="date-navigator">
           <button id="prevDateBtn" class="date-nav-btn" title="前一天">◀</button>
@@ -694,8 +694,8 @@
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: #F1F5F9; padding: 10px 12px; border-radius: var(--radius-md);">
           <div>
-            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.5.0 (时间流本周计划常驻版)</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261129 · 时间流顶部新增「📅 本周计划」卡片（按自然周隔离存储，换周才刷新，支持折叠与沿用上周）</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.6.0 (起始基准日锚定引擎版)</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261130 · 蓄水池新增「📅 起始基准日」与按日历精确对齐，彻底告别跨天盲加混乱与(今日+N)抵消Bug</div>
           </div>
           <button id="btnOpenChangelog" class="gap-add-btn" style="padding: 6px 14px;">
             查看更新日志
@@ -925,12 +925,27 @@
         </div>
 
             <div class="changelog-timeline">
-    <!-- v2.5.0 Current -->
+    <!-- v2.6.0 Current -->
     <div class="changelog-card current">
       <div class="changelog-header">
         <div class="changelog-version">
+          <span>v2.6.0</span>
+          <span class="brand-badge" style="font-size: 0.65rem;">起始基准日锚定引擎版</span>
+        </div>
+        <span class="changelog-date">2026-11-30</span>
+      </div>
+      <ul class="changelog-list">
+        <li><b>📅 蓄水池新增「起始基准日」锚点</b>：为中医调理（11-23 起）、体态/护肤（11-27 起）等周期型项目设定起始日期后，卡片直接标明 <code>📅 11-23 起 · 今日应第 8 天</code>，并按基准日历精确对齐，彻底取代容易算乱的盲目跨天 +1。</li>
+        <li><b>⚡ 一键对齐 & 修复 <code>(今日+N)</code> 抵消</b>：手调偏离基准时卡片自动出现 <code>⚡ 对齐第 X 天</code> 按钮；修复之前自动补录后回退再加导致 <code>(今日+1)</code> 消失的问题。</li>
+      </ul>
+    </div>
+
+    <!-- v2.5.0 Previous -->
+    <div class="changelog-card">
+      <div class="changelog-header">
+        <div class="changelog-version">
           <span>v2.5.0</span>
-          <span class="brand-badge" style="font-size: 0.65rem;">时间流「本周计划」常驻版</span>
+          <span class="future-badge" style="background: #E2E8F0; color: #64748B;">历史版本</span>
         </div>
         <span class="changelog-date">2026-11-29</span>
       </div>
@@ -1588,11 +1603,15 @@
             <label style="font-size: 0.74rem; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">节点说明 / 验收备注（选填）：</label>
             <input type="text" id="editPoolNote" class="text-input" placeholder="如：5/10/15天节点盘点，满30天复拍对比照">
           </div>
+          <div>
+            <label style="font-size: 0.74rem; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">📅 起始基准日（选填，设定后自动算出“今日应第几天”）：</label>
+            <input type="date" id="editPoolStartDate" class="text-input">
+          </div>
           <label class="pool-auto-daily-cfg-row">
             <input type="checkbox" id="editPoolAutoDaily" style="width: 18px; height: 18px; accent-color: #10B981;">
             <span>
-              <b>🔄 跨天未记自动 +1</b>
-              <small style="display: block; color: var(--text-muted); font-weight: 400;">次日打开时镜若发现昨天既未手动+1也未通过入口A联动，自动补记 +1 天</small>
+              <b>🔄 按起始日自动对齐天数</b>
+              <small style="display: block; color: var(--text-muted); font-weight: 400;">设定了起始基准日时，每天自动对齐到「今日应第几天」，不错算也不重算；未设起始日则保持手动</small>
             </span>
           </label>
           <div id="lifePoolAdvanceRow" style="display: none; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; padding: 10px; justify-content: space-between; align-items: center; gap: 8px;">
@@ -1653,6 +1672,6 @@
 
   </div>
 
-  <script src="app.js?v=2.5.0"></script>
+  <script src="app.js?v=2.6.0"></script>
 </body>
 </html>

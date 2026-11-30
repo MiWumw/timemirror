@@ -1,10 +1,10 @@
 // Service Worker for TimeMirror - Network First Strategy
-const CACHE_NAME = 'timemirror-v250-weekly-plan-banner';
+const CACHE_NAME = 'timemirror-v260-pool-startdate-anchor';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=2.5.0',
-  './app.js?v=2.5.0',
+  './style.css?v=2.6.0',
+  './app.js?v=2.6.0',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
