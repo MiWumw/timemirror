@@ -368,7 +368,7 @@ const DEFAULT_LIFE_PROGRESS = {
   ],
   pools: [
     { id: 'pool_tcm', pillarId: 'body', name: '中医调理', icon: '🌿', stageName: '阶段二 · 生脉饮加减', cur: 8, total: 15, unit: '天', startDate: '2026-11-23', autoDaily: true, status: 'active', keywords: '', note: '5/10/15天节点动态盘点', updatedAt: '2026-11-29T08:00:00Z' },
-    { id: 'pool_meditation', pillarId: 'body', name: '心理冥想', icon: '🧘', stageName: '阶段一 ·《李冉在冥想》', cur: 2, total: 54, unit: '天', startDate: '', autoDaily: false, status: 'active', keywords: '冥想', note: '每晚睡前听1集导引', updatedAt: '2026-11-29T08:00:00Z' },
+    { id: 'pool_meditation', pillarId: 'body', name: '心理冥想', icon: '🧘', stageName: '阶段一 ·《李冉在冥想》', cur: 3, total: 54, unit: '天', startDate: '2026-11-28', autoDaily: false, status: 'active', keywords: '冥想', note: '每晚睡前听1集导引', updatedAt: '2026-11-29T08:00:00Z' },
     { id: 'pool_posture', pillarId: 'body', name: '体态修正', icon: '📐', stageName: '阶段一 · 三靶点与双呼吸', cur: 4, total: 30, unit: '天', startDate: '2026-11-27', autoDaily: true, status: 'active', keywords: '体态,运动,健康,八段锦', note: '满30天复拍对比照', updatedAt: '2026-11-29T08:00:00Z' },
     { id: 'pool_skincare', pillarId: 'body', name: '外表护肤', icon: '✨', stageName: '阶段一 · 建立耐受与补水', cur: 4, total: 30, unit: '天', startDate: '2026-11-27', autoDaily: true, status: 'active', keywords: '洗漱,护肤', note: '晨水乳 + 晚双轨交替', updatedAt: '2026-11-29T08:00:00Z' },
     { id: 'pool_clothing', pillarId: 'body', name: '穿衣打扮', icon: '👔', stageName: 'Lv.0 休眠储备', cur: 0, total: 10, unit: '套', status: 'dormant', keywords: '穿衣,购物', note: '待体态护肤跑顺后点亮', updatedAt: '2026-11-29T08:00:00Z' },
@@ -478,6 +478,7 @@ const LifeProgressManager = {
     const data = this.getData();
     const defaultStartMap = {
       pool_tcm: '2026-11-23',
+      pool_meditation: '2026-11-28',
       pool_posture: '2026-11-27',
       pool_skincare: '2026-11-27'
     };
@@ -485,10 +486,10 @@ const LifeProgressManager = {
     let dirty = false;
 
     data.pools.forEach(p => {
-      // 为已知周期型项目一次性补全起始基准日（若未曾设置）
-      if (p.startDate === undefined && defaultStartMap[p.id]) {
+      // 为已知周期型项目一次性补全起始基准日（若未曾设置或为空）
+      if (!p.startDate && defaultStartMap[p.id]) {
         p.startDate = defaultStartMap[p.id];
-        if (p.autoDaily === undefined) p.autoDaily = true;
+        if (p.autoDaily === undefined && p.id !== 'pool_meditation') p.autoDaily = true;
         dirty = true;
       }
       // 冥想不再盲目跨天自动+1，默认改回手动/入口A联动（除非用户自己设了起始日并开启对齐）
@@ -4723,10 +4724,9 @@ function renderLifeProgressDashboard() {
         <div class="pool-stage-subline">
           <span>${escapeHtml(p.stageName || '')}</span>
           <span class="pool-remain-hint">${remain === 0 ? ' · 🎉 已达标' : ` · 还差 ${remain} ${escapeHtml(p.unit || '天')}`}</span>
-          ${anchorTag}
-          ${syncMismatchBtn}
           ${p.note ? `<span style="opacity:0.75;"> · ${escapeHtml(p.note)}</span>` : ''}
         </div>
+        ${(anchorTag || syncMismatchBtn) ? `<div class="pool-anchor-row">${anchorTag}${syncMismatchBtn}</div>` : ''}
         <div class="cursor-stage-bottom">
           <div class="pool-energy-track">
             <div class="pool-energy-fill" style="width:${pct}%;background:linear-gradient(90deg, ${color}BB, ${color});"></div>
