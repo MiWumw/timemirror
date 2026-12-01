@@ -1,10 +1,10 @@
 // Service Worker for TimeMirror - Network First Strategy
-const CACHE_NAME = 'timemirror-v263-entrya-day-dedup';
+const CACHE_NAME = 'timemirror-v270-ganzhi-shichen-meridians';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=2.6.3',
-  './app.js?v=2.6.3',
+  './style.css?v=2.7.0',
+  './app.js?v=2.7.0',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

@@ -3933,6 +3933,53 @@ body {
   cursor: pointer;
 }
 
+/* ☯️ V2.7.0 顶部天时干支微条 & 时间块弹窗子午流注提示 */
+.ganzhi-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  padding: 4px 10px;
+  background: linear-gradient(90deg, #FEFCE8 0%, #EEF2FF 100%);
+  border: 1px solid #E2E8F0;
+  border-radius: 99px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ganzhi-subbar:active {
+  transform: scale(0.99);
+}
+
+.gz-term-tag {
+  color: #B45309;
+  font-weight: 700;
+}
+
+.gz-sep {
+  opacity: 0.4;
+}
+
+.record-shichen-hint {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  padding: 5px 10px;
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  color: #92400E;
+}
+
 .weekly-plan-textarea:focus {
   outline: none;
   border-color: #6366F1;

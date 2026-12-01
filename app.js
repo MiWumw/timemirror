@@ -956,6 +956,8 @@ const btnCopyDailyZhixing = document.getElementById('btnCopyDailyZhixing');
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
   initEventListeners();
+  bindGanZhiControlsOnce();
+  renderRecordShichenHint();
   renderCategoryChips();
   // 新设备初次载入严禁静默塞入示例数据污染真实账本
   // (示例数据仅允许在【设置】中由用户主动点击加载)
@@ -1871,13 +1873,228 @@ function renderYesterdayGapAlert() {
   });
 }
 
+// ==========================================
+// ☯️ V2.7.0 传统干支历法 & 十二时辰子午流注引擎 (GanZhiCalendar)
+// ==========================================
+const GanZhiCalendar = {
+  GAN: ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'],
+  ZHI: ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'],
+  SHICHEN_MERIDIAN: [
+    { zhi: '子', range: '23-01', meridian: '胆经', tip: '一阳初生 · 宜熟睡养胆' },
+    { zhi: '丑', range: '01-03', meridian: '肝经', tip: '肝血归藏 · 宜深眠' },
+    { zhi: '寅', range: '03-05', meridian: '肺经', tip: '气血朝百脉 · 深度休息' },
+    { zhi: '卯', range: '05-07', meridian: '大肠经', tip: '天门开 · 宜排便饮温水' },
+    { zhi: '辰', range: '07-09', meridian: '胃经', tip: '气血旺 · 宜温热早餐' },
+    { zhi: '巳', range: '09-11', meridian: '脾经', tip: '运化黄金期 · 宜专注攻坚' },
+    { zhi: '午', range: '11-13', meridian: '心经', tip: '心火当令 · 宜午间小憩' },
+    { zhi: '未', range: '13-15', meridian: '小肠经', tip: '分清泌浊 · 宜整理推进' },
+    { zhi: '申', range: '15-17', meridian: '膀胱经', tip: '阳气盛 · 宜饮水高效学习' },
+    { zhi: '酉', range: '17-19', meridian: '肾经', tip: '藏精纳气 · 宜收束复盘' },
+    { zhi: '戌', range: '19-21', meridian: '心包经', tip: '护心安神 · 宜舒缓阅读' },
+    { zhi: '亥', range: '21-23', meridian: '三焦经', tip: '百脉休养生息 · 宜静心入眠' }
+  ],
+  TERM_NAMES: ['小寒', '大寒', '立春', '雨水', '惊蛰', '春分', '清明', '谷雨', '立夏', '小满', '芒种', '夏至', '小暑', '大暑', '立秋', '处暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至'],
+  TERM_INFO: [0, 21208, 42467, 63836, 85337, 107014, 128867, 150921, 173149, 195551, 218072, 240693, 263343, 285989, 308563, 331033, 353350, 375494, 397447, 419210, 440795, 462224, 483532, 504758],
+
+  getMode() {
+    return localStorage.getItem('tm_calendar_mode') || 'dual';
+  },
+  setMode(mode) {
+    localStorage.setItem('tm_calendar_mode', mode);
+  },
+  getExportEnabled() {
+    const v = localStorage.getItem('tm_export_ganzhi');
+    return v === null ? true : v === '1';
+  },
+  setExportEnabled(enabled) {
+    localStorage.setItem('tm_export_ganzhi', enabled ? '1' : '0');
+  },
+
+  getSolarTermDate(y, n) {
+    const ms = 31556925974.7 * (y - 1900) + this.TERM_INFO[n] * 60000 + Date.UTC(1900, 0, 6, 2, 5);
+    const d = new Date(ms + 8 * 3600 * 1000);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), utcDay: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) };
+  },
+
+  // 严格按二十四节气（立春换年、十二节换月）推算四柱干支
+  getFullInfo(dateStr, hourVal = null) {
+    const [y, m, d] = (dateStr || getTodayString()).split('-').map(Number);
+    const curUtc = Date.UTC(y, m - 1, d);
+    const lichun = this.getSolarTermDate(y, 2); // 立春
+    const gzYear = curUtc >= lichun.utcDay ? y : (y - 1);
+    const yearIdx = ((gzYear - 1984) % 60 + 60) % 60;
+    const yearGanIdx = yearIdx % 10;
+    const yearZhiIdx = yearIdx % 12;
+
+    // 收集当年与相邻节令确定节气月与最近节气
+    const termList = [];
+    for (let yr = y - 1; yr <= y + 1; yr++) {
+      for (let n = 0; n < 24; n++) {
+        const td = this.getSolarTermDate(yr, n);
+        termList.push({ n, name: this.TERM_NAMES[n], utcDay: td.utcDay });
+      }
+    }
+    termList.sort((a, b) => a.utcDay - b.utcDay);
+
+    // 十二节索引: 小寒(0)->丑(1), 立春(2)->寅(2), 惊蛰(4)->卯(3)...
+    const jieTerms = termList.filter(t => t.n % 2 === 0);
+    let activeJie = jieTerms[0];
+    for (const jt of jieTerms) {
+      if (curUtc >= jt.utcDay) activeJie = jt;
+      else break;
+    }
+    const monthZhiMap = { 0: 1, 2: 2, 4: 3, 6: 4, 8: 5, 10: 6, 12: 7, 14: 8, 16: 9, 18: 10, 20: 11, 22: 0 };
+    const monthZhiIdx = monthZhiMap[activeJie.n];
+    // 五虎遁月干
+    const yinGan = ((yearGanIdx % 5) * 2 + 2) % 10;
+    const stepsFromYin = (monthZhiIdx - 2 + 12) % 12;
+    const monthGanIdx = (yinGan + stepsFromYin) % 10;
+
+    // 日柱（基准：1900-01-01 甲戌日 idx=10）
+    const diffDays = Math.round((curUtc - Date.UTC(1900, 0, 1)) / 86400000);
+    const dayIdx = ((10 + diffDays) % 60 + 60) % 60;
+    const dayGanIdx = dayIdx % 10;
+    const dayZhiIdx = dayIdx % 12;
+
+    // 时柱（五鼠遁）
+    const nowH = hourVal !== null ? hourVal : new Date().getHours();
+    const hourZhiIdx = Math.floor((nowH + 1) / 2) % 12;
+    const ziGan = (dayGanIdx % 5) * 2;
+    const hourGanIdx = (ziGan + hourZhiIdx) % 10;
+
+    // 节气提示（当前节气 & 距下一节气天数）
+    let curTerm = termList[0];
+    let nextTerm = termList[1];
+    for (let i = 0; i < termList.length; i++) {
+      if (curUtc >= termList[i].utcDay) {
+        curTerm = termList[i];
+        nextTerm = termList[i + 1] || termList[i];
+      } else {
+        break;
+      }
+    }
+    const daysToNext = Math.round((nextTerm.utcDay - curUtc) / 86400000);
+    const termText = curUtc === curTerm.utcDay
+      ? `今日「${curTerm.name}」`
+      : `${curTerm.name}后 · 距${nextTerm.name}${daysToNext}天`;
+
+    return {
+      yearText: this.GAN[yearGanIdx] + this.ZHI[yearZhiIdx],
+      monthText: this.GAN[monthGanIdx] + this.ZHI[monthZhiIdx],
+      dayText: this.GAN[dayGanIdx] + this.ZHI[dayZhiIdx],
+      hourText: this.GAN[hourGanIdx] + this.ZHI[hourZhiIdx],
+      shichen: this.SHICHEN_MERIDIAN[hourZhiIdx],
+      termText
+    };
+  },
+
+  getShichenForTimeStr(timeStr) {
+    if (!timeStr || !timeStr.includes(':')) return null;
+    const h = parseInt(timeStr.split(':')[0], 10);
+    if (isNaN(h)) return null;
+    const zhiIdx = Math.floor((h + 1) / 2) % 12;
+    return this.SHICHEN_MERIDIAN[zhiIdx];
+  }
+};
+
 function updateDateHeader() {
   const [y, m, d] = state.currentDate.split('-').map(Number);
   const dateObj = new Date(y, m - 1, d);
   const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
   const weekName = weekdays[dateObj.getDay()];
   const isToday = state.currentDate === getTodayString();
-  elDateDisplay.textContent = `${m}月${d}日 ${weekName}${isToday ? ' (今天)' : ''}`;
+  const solarStr = `${m}月${d}日 ${weekName}${isToday ? ' (今天)' : ''}`;
+
+  const gz = GanZhiCalendar.getFullInfo(state.currentDate);
+  const mode = GanZhiCalendar.getMode();
+  const gzBar = document.getElementById('ganzhiBar');
+
+  if (mode === 'ganzhi') {
+    elDateDisplay.textContent = `${gz.yearText} · ${gz.dayText}日${isToday ? ' (今)' : ''}`;
+    if (gzBar) {
+      gzBar.style.display = 'flex';
+      gzBar.innerHTML = `<span>☯️ ${gz.monthText}月 · ${gz.hourText}时 (${gz.shichen.meridian} ${gz.shichen.range})</span><span class="gz-sep">｜</span><span>${solarStr} · ${gz.termText}</span>`;
+    }
+  } else if (mode === 'solar') {
+    elDateDisplay.textContent = solarStr;
+    if (gzBar) gzBar.style.display = 'none';
+  } else {
+    // dual 双历合璧（默认）
+    elDateDisplay.textContent = solarStr;
+    if (gzBar) {
+      gzBar.style.display = 'flex';
+      gzBar.innerHTML = `<span>☯️ ${gz.yearText}年 · ${gz.monthText}月 · <b>${gz.dayText}日</b> · ${gz.hourText}时（${gz.shichen.meridian} ${gz.shichen.range}）</span><span class="gz-term-tag">${gz.termText}</span>`;
+    }
+  }
+
+  // 同步设置页按钮状态
+  document.querySelectorAll('#calendarModeGroup .analytics-seg-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.calmode === mode);
+  });
+  const chk = document.getElementById('chkExportGanzhi');
+  if (chk) chk.checked = GanZhiCalendar.getExportEnabled();
+  bindGanZhiControlsOnce();
+}
+
+function bindGanZhiControlsOnce() {
+  const gzBar = document.getElementById('ganzhiBar');
+  if (gzBar && !gzBar.dataset.bound) {
+    gzBar.dataset.bound = '1';
+    gzBar.addEventListener('click', () => {
+      const order = ['dual', 'ganzhi', 'solar'];
+      const cur = GanZhiCalendar.getMode();
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      GanZhiCalendar.setMode(next);
+      updateDateHeader();
+      const names = { dual: '🌓 双历合璧模式', ganzhi: '📜 纯传统干支模式', solar: '🗓️ 纯公历极简模式' };
+      showToast(`已切换：${names[next]}`);
+    });
+  }
+
+  const modeGroup = document.getElementById('calendarModeGroup');
+  if (modeGroup && !modeGroup.dataset.bound) {
+    modeGroup.dataset.bound = '1';
+    modeGroup.querySelectorAll('.analytics-seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        GanZhiCalendar.setMode(btn.dataset.calmode || 'dual');
+        updateDateHeader();
+      });
+    });
+  }
+
+  const chk = document.getElementById('chkExportGanzhi');
+  if (chk && !chk.dataset.bound) {
+    chk.dataset.bound = '1';
+    chk.addEventListener('change', () => {
+      GanZhiCalendar.setExportEnabled(chk.checked);
+    });
+  }
+
+  if (inputStartTime && !inputStartTime.dataset.gzBound) {
+    inputStartTime.dataset.gzBound = '1';
+    inputStartTime.addEventListener('input', renderRecordShichenHint);
+  }
+  if (inputEndTime && !inputEndTime.dataset.gzBound) {
+    inputEndTime.dataset.gzBound = '1';
+    inputEndTime.addEventListener('input', renderRecordShichenHint);
+  }
+}
+
+function renderRecordShichenHint() {
+  const hint = document.getElementById('recordShichenHint');
+  if (!hint) return;
+  const s = GanZhiCalendar.getShichenForTimeStr(inputStartTime?.value);
+  const e = GanZhiCalendar.getShichenForTimeStr(inputEndTime?.value);
+  if (!s) {
+    hint.style.display = 'none';
+    return;
+  }
+  hint.style.display = 'flex';
+  if (!e || s.zhi === e.zhi) {
+    hint.innerHTML = `<span>🕰️ <b>${s.zhi}时</b>（${s.meridian}当令 · ${s.range}点）</span><span style="opacity:0.8;">${s.tip}</span>`;
+  } else {
+    hint.innerHTML = `<span>🕰️ <b>${s.zhi}时</b>(${s.meridian}) ➜ <b>${e.zhi}时</b>(${e.meridian})</span>`;
+  }
 }
 
 function renderCategoryChips() {
@@ -1901,7 +2118,9 @@ function renderCategoryChips() {
     `;
     btn.addEventListener('click', () => {
       state.selectedCategory = cat.id;
-      renderCategoryChips();
+      bindGanZhiControlsOnce();
+  renderRecordShichenHint();
+  renderCategoryChips();
     });
     categoryChipsContainer.appendChild(btn);
   });
@@ -1926,7 +2145,9 @@ function renderCategoryChips() {
       generalBtn.innerHTML = `<span>${parentCat.icon} 通用</span>`;
       generalBtn.addEventListener('click', () => {
         state.selectedCategory = parentCat.id;
-        renderCategoryChips();
+        bindGanZhiControlsOnce();
+  renderRecordShichenHint();
+  renderCategoryChips();
       });
       listEl.appendChild(generalBtn);
 
@@ -1938,7 +2159,9 @@ function renderCategoryChips() {
         sBtn.innerHTML = `<span>${sub.icon} ${escapeHtml(sub.name)}</span>`;
         sBtn.addEventListener('click', () => {
           state.selectedCategory = sub.id;
-          renderCategoryChips();
+          bindGanZhiControlsOnce();
+  renderRecordShichenHint();
+  renderCategoryChips();
         });
         listEl.appendChild(sBtn);
       });
@@ -2403,6 +2626,8 @@ function openRecordModal(existingRecord = null, defaultStart = null, defaultEnd 
     inputNote.value = '';
   }
 
+  bindGanZhiControlsOnce();
+  renderRecordShichenHint();
   renderCategoryChips();
   recordModal.classList.add('open');
   if (inputNote) {
@@ -6053,6 +6278,11 @@ function generateFullZhixingMarkdown(dateStr) {
   const weight = (inputDailyWeight && inputDailyWeight.value.trim() !== '') ? inputDailyWeight.value.trim() : state.weights[dateStr];
 
   const sections = [];
+  if (typeof GanZhiCalendar !== 'undefined' && GanZhiCalendar.getExportEnabled()) {
+    const gz = GanZhiCalendar.getFullInfo(dateStr);
+    sections.push(`> ☯️ 天时干支：${gz.yearText}年 · ${gz.monthText}月 · ${gz.dayText}日（${gz.termText}）`);
+    sections.push('');
+  }
 
   // 第一段：晨起立志 (计划)
   sections.push('### 🎯 晨起立志（打算做什么？）');
@@ -7063,6 +7293,8 @@ function closeCloudBridgeModal() {
 // 5. Category Management System
 function saveCategories() {
   StorageAdapter.save('categories', state.categories);
+  bindGanZhiControlsOnce();
+  renderRecordShichenHint();
   renderCategoryChips();
   updateUI();
 }

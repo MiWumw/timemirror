@@ -6,6 +6,12 @@
 
 ---
 
+## [2026-12-01 17:50] 任务：v2.7.0 天干地支历法引擎 × 十二时辰子午流注模块上线
+- **决策来源**：用户结合中医与《天纪》修学需求，拍板实施「双历合璧 / 纯干支 / 纯公历」三模式切换、二十四节气精确换柱及时间块子午流注经络提示
+- **改动文件**：`app.js`（新增 `GanZhiCalendar` 离线引擎、`updateDateHeader` 三模式切换、`renderRecordShichenHint` 及导出抬头可选干支）、`index.html`、`style.css`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`（按 SemVer 升至次版本 `v2.7.0`）。
+
+---
+
 ## [2026-12-01 17:42] 任务：v2.6.3 入口 A 按天蓄水池今日已 +1 防重过滤补丁
 - **决策来源**：用户反馈按天计数的蓄水池若今日已加过 +1，不应继续出现在时间块入口 A 中，以防误点变成加两天；立业学习课程仍保留随时可推进
 - **改动文件**：`app.js`（`renderRecordCursorLinkBox` 按 `unit === '天'` 且 `getTodayDelta > 0` 过滤）、`index.html`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`（同步升至 `v2.6.3`）。

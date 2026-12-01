@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.6.3">
+  <link rel="stylesheet" href="style.css?v=2.7.0">
   <!-- Chart.js for smooth interactive data visualisations (Offline bundled) -->
   <script src="chart.umd.min.js"></script>
 </head>
@@ -24,7 +24,7 @@
       <div class="header-top">
         <div class="brand-title">
           <span>🪞 时镜</span>
-          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.6.3</span>
+          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.7.0</span>
         </div>
         <div class="date-navigator">
           <button id="prevDateBtn" class="date-nav-btn" title="前一天">◀</button>
@@ -33,6 +33,7 @@
           <button id="todayBtn" class="date-nav-btn" title="回到今天" style="font-size: 0.72rem; font-weight: 700; color: var(--primary);">今</button>
         </div>
       </div>
+      <div id="ganzhiBar" class="ganzhi-subbar" title="点击可快速切换历法模式（双历合璧 / 纯干支 / 纯公历）"></div>
     </header>
 
     <!-- TAB 1: 时间流 (Timeline) -->
@@ -690,11 +691,29 @@
 
       <div class="review-card">
         <div class="review-card-title">
+          <span>☯️ 天干地支与十二时辰历法</span>
+        </div>
+        <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 10px;">
+          严格按「二十四节气」立春换年、十二节换月，纯离线推算四柱干支与中医子午流注经络（点击顶部天时微条也可快速切换模式）。
+        </p>
+        <div class="analytics-seg-group" id="calendarModeGroup" style="margin-bottom: 10px;">
+          <button type="button" class="analytics-seg-btn active" data-calmode="dual">🌓 双历合璧</button>
+          <button type="button" class="analytics-seg-btn" data-calmode="ganzhi">📜 纯干支</button>
+          <button type="button" class="analytics-seg-btn" data-calmode="solar">🗓️ 纯公历</button>
+        </div>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--text-main); cursor: pointer;">
+          <input type="checkbox" id="chkExportGanzhi" style="width: 17px; height: 17px; accent-color: #4F46E5;">
+          <span>导出 Obsidian / 知行日志时在抬头附带当日干支与节气参照</span>
+        </label>
+      </div>
+
+      <div class="review-card">
+        <div class="review-card-title">
           <span>📦 版本与迭代中心</span>
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: #F1F5F9; padding: 10px 12px; border-radius: var(--radius-md);">
           <div>
-            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.6.3 (入口A按天防重过滤补丁版)</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.7.0 (天干地支 × 十二时辰子午流注版)</div>
             <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261130 · 补全心理冥想 11-28 起始基准日，基准日期徽章独立成行左对齐，告别左右错位</div>
           </div>
           <button id="btnOpenChangelog" class="gap-add-btn" style="padding: 6px 14px;">
@@ -818,6 +837,7 @@
               <input type="time" id="inputEndTime" class="time-input" required>
             </div>
           </div>
+          <div id="recordShichenHint" class="record-shichen-hint"></div>
 
           <!-- Quick Duration Helper Chips -->
           <div class="duration-quick-chips">
@@ -925,12 +945,28 @@
         </div>
 
             <div class="changelog-timeline">
-    <!-- v2.6.3 Current -->
+    <!-- v2.7.0 Current -->
     <div class="changelog-card current">
       <div class="changelog-header">
         <div class="changelog-version">
+          <span>v2.7.0</span>
+          <span class="brand-badge" style="font-size: 0.65rem;">天干地支 × 十二时辰子午流注版</span>
+        </div>
+        <span class="changelog-date">2026-12-01</span>
+      </div>
+      <ul class="changelog-list">
+        <li><b>☯️ 正统节气干支历法引擎（纯离线）</b>：内置 1900~2100 年二十四节气、五虎遁、五鼠遁与儒略日公式，严格按「立春换年、节令换月」精确推算年/月/日/时四柱干支与当前节气。</li>
+        <li><b>🌓 三模式自由切换</b>：默认「双历合璧」（公历与干支·时辰·经络同屏），支持一键切换「纯干支」或「纯公历」；点击顶部天时微条即可轮换。</li>
+        <li><b>🕰️ 时间块子午流注随动提示</b>：记录或修改时间块时，实时显示该时段对应的传统十二时辰与当令脏腑经络（如 <code>酉时 · 肾经</code>），助力中医与天纪修学。</li>
+      </ul>
+    </div>
+
+    <!-- v2.6.3 Previous -->
+    <div class="changelog-card">
+      <div class="changelog-header">
+        <div class="changelog-version">
           <span>v2.6.3</span>
-          <span class="brand-badge" style="font-size: 0.65rem;">入口A按天防重过滤补丁版</span>
+          <span class="future-badge" style="background: #E2E8F0; color: #64748B;">历史版本</span>
         </div>
         <span class="changelog-date">2026-12-01</span>
       </div>
@@ -1715,6 +1751,6 @@
 
   </div>
 
-  <script src="app.js?v=2.6.3"></script>
+  <script src="app.js?v=2.7.0"></script>
 </body>
 </html>
