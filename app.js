@@ -1978,7 +1978,15 @@ function renderRecordCursorLinkBox() {
   const isLearn = isLearningCategorySelected();
   const cat = state.categories.find(c => c.id === state.selectedCategory);
   const parent = (cat && cat.parentId) ? state.categories.find(p => p.id === cat.parentId) : null;
-  const matchedPools = LifeProgressManager.findMatchingPoolsForCategory(cat ? cat.name : '', parent ? parent.name : '');
+  const dStr = (state && state.currentDate) ? state.currentDate : getTodayString();
+  const rawMatchedPools = LifeProgressManager.findMatchingPoolsForCategory(cat ? cat.name : '', parent ? parent.name : '');
+  // 按天计数的蓄水池若今日已推进过（手动/日历对齐/入口A），今日不再重复出现在入口 A，防止误点变 +2 天；非天单位（如篇/节点）与上方修学游标不限制
+  const matchedPools = rawMatchedPools.filter(mp => {
+    const isDayUnit = !mp.unit || mp.unit.trim() === '天';
+    if (isDayUnit && LifeProgressManager.getTodayDelta(dStr, mp.id) > 0) return false;
+    if ((mp.cur || 0) >= (mp.total || 9999)) return false;
+    return true;
+  });
   const activeCourses = isLearn ? LearningCursorManager.getActiveCourses() : [];
 
   if ((!isLearn || activeCourses.length === 0) && matchedPools.length === 0) {

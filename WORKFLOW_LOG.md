@@ -6,6 +6,12 @@
 
 ---
 
+## [2026-12-01 17:42] 任务：v2.6.3 入口 A 按天蓄水池今日已 +1 防重过滤补丁
+- **决策来源**：用户反馈按天计数的蓄水池若今日已加过 +1，不应继续出现在时间块入口 A 中，以防误点变成加两天；立业学习课程仍保留随时可推进
+- **改动文件**：`app.js`（`renderRecordCursorLinkBox` 按 `unit === '天'` 且 `getTodayDelta > 0` 过滤）、`index.html`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`（同步升至 `v2.6.3`）。
+
+---
+
 ## [2026-11-30 20:08] 任务：v2.6.2 基准日徽章右对齐样式微调
 - **决策来源**：用户反馈基准日期徽章置于左侧不好看，要求移至右侧对齐
 - **改动文件**：`style.css`（`.pool-anchor-row` 增加 `justify-content: flex-end;`）、`index.html`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`（同步升至 `v2.6.2`）。

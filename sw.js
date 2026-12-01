@@ -1,10 +1,10 @@
 // Service Worker for TimeMirror - Network First Strategy
-const CACHE_NAME = 'timemirror-v262-anchor-right-align';
+const CACHE_NAME = 'timemirror-v263-entrya-day-dedup';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=2.6.2',
-  './app.js?v=2.6.2',
+  './style.css?v=2.6.3',
+  './app.js?v=2.6.3',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
