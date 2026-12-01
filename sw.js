@@ -1,10 +1,10 @@
 // Service Worker for TimeMirror - Network First Strategy
-const CACHE_NAME = 'timemirror-v270-ganzhi-shichen-meridians';
+const CACHE_NAME = 'timemirror-v271-ganzhi-bar-no-hide';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=2.7.0',
-  './app.js?v=2.7.0',
+  './style.css?v=2.7.1',
+  './app.js?v=2.7.1',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

@@ -2041,12 +2041,12 @@ function bindGanZhiControlsOnce() {
   if (gzBar && !gzBar.dataset.bound) {
     gzBar.dataset.bound = '1';
     gzBar.addEventListener('click', () => {
-      const order = ['dual', 'ganzhi', 'solar'];
       const cur = GanZhiCalendar.getMode();
-      const next = order[(order.indexOf(cur) + 1) % order.length];
+      // 点击顶部天时微条仅在「双历合璧」与「纯干支」间切换，防止误点切到纯公历后微条消失找不到；纯公历请在「设置」中切换
+      const next = cur === 'ganzhi' ? 'dual' : 'ganzhi';
       GanZhiCalendar.setMode(next);
       updateDateHeader();
-      const names = { dual: '🌓 双历合璧模式', ganzhi: '📜 纯传统干支模式', solar: '🗓️ 纯公历极简模式' };
+      const names = { dual: '🌓 双历合璧模式', ganzhi: '📜 纯传统干支模式' };
       showToast(`已切换：${names[next]}`);
     });
   }

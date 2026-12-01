@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.7.0">
+  <link rel="stylesheet" href="style.css?v=2.7.1">
   <!-- Chart.js for smooth interactive data visualisations (Offline bundled) -->
   <script src="chart.umd.min.js"></script>
 </head>
@@ -24,7 +24,7 @@
       <div class="header-top">
         <div class="brand-title">
           <span>🪞 时镜</span>
-          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.7.0</span>
+          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.7.1</span>
         </div>
         <div class="date-navigator">
           <button id="prevDateBtn" class="date-nav-btn" title="前一天">◀</button>
@@ -713,7 +713,7 @@
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: #F1F5F9; padding: 10px 12px; border-radius: var(--radius-md);">
           <div>
-            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.7.0 (天干地支 × 十二时辰子午流注版)</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.7.1 (干支微条防误隐藏补丁版)</div>
             <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261130 · 补全心理冥想 11-28 起始基准日，基准日期徽章独立成行左对齐，告别左右错位</div>
           </div>
           <button id="btnOpenChangelog" class="gap-add-btn" style="padding: 6px 14px;">
@@ -945,12 +945,26 @@
         </div>
 
             <div class="changelog-timeline">
-    <!-- v2.7.0 Current -->
+    <!-- v2.7.1 Current -->
     <div class="changelog-card current">
       <div class="changelog-header">
         <div class="changelog-version">
+          <span>v2.7.1</span>
+          <span class="brand-badge" style="font-size: 0.65rem;">干支微条防误隐藏补丁版</span>
+        </div>
+        <span class="changelog-date">2026-12-01</span>
+      </div>
+      <ul class="changelog-list">
+        <li><b>🛡️ 点击顶部天时微条不再误隐藏</b>：点击顶部天时微条改为仅在「🌓 双历合璧」与「📜 纯干支」之间切换，避免误点进入「纯公历」后微条消失找不到；如需隐藏微条可在「设置 → ☯️ 天干地支与十二时辰历法」中切换。</li>
+      </ul>
+    </div>
+
+    <!-- v2.7.0 Previous -->
+    <div class="changelog-card">
+      <div class="changelog-header">
+        <div class="changelog-version">
           <span>v2.7.0</span>
-          <span class="brand-badge" style="font-size: 0.65rem;">天干地支 × 十二时辰子午流注版</span>
+          <span class="future-badge" style="background: #E2E8F0; color: #64748B;">历史版本</span>
         </div>
         <span class="changelog-date">2026-12-01</span>
       </div>
@@ -1751,6 +1765,6 @@
 
   </div>
 
-  <script src="app.js?v=2.7.0"></script>
+  <script src="app.js?v=2.7.1"></script>
 </body>
 </html>
