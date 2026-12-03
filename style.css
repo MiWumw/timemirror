@@ -3980,6 +3980,76 @@ body {
   color: #92400E;
 }
 
+/* 📌 V2.8.0 全局吸顶常驻自省 / 鞭策置顶条 */
+.pin-motto-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.45;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.12s, opacity 0.15s;
+}
+
+.pin-motto-bar:active {
+  transform: scale(0.99);
+}
+
+.pin-motto-bar.theme-amber {
+  background: linear-gradient(90deg, #FEF3C7 0%, #FFFBEB 100%);
+  border: 1px solid #FCD34D;
+  color: #92400E;
+}
+
+.pin-motto-bar.theme-rose {
+  background: linear-gradient(90deg, #FFE4E6 0%, #FFF1F2 100%);
+  border: 1px solid #FDA4AF;
+  color: #9F1239;
+}
+
+.pin-motto-bar.theme-indigo {
+  background: linear-gradient(90deg, #E0E7FF 0%, #EEF2FF 100%);
+  border: 1px solid #A5B4FC;
+  color: #3730A3;
+}
+
+.pin-motto-bar.theme-emerald {
+  background: linear-gradient(90deg, #D1FAE5 0%, #ECFDF5 100%);
+  border: 1px solid #6EE7B7;
+  color: #065F46;
+}
+
+.pin-motto-bar.empty {
+  background: #F8FAFC;
+  border: 1px dashed #CBD5E1;
+  color: #64748B;
+  font-weight: 600;
+  padding: 4px 10px;
+  font-size: 0.71rem;
+}
+
+.pin-motto-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.pin-motto-placeholder {
+  flex: 1;
+  min-width: 0;
+}
+
+.pin-motto-edit {
+  font-size: 0.72rem;
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+
 .weekly-plan-textarea:focus {
   outline: none;
   border-color: #6366F1;

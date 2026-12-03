@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.7.1">
+  <link rel="stylesheet" href="style.css?v=2.8.0">
   <!-- Chart.js for smooth interactive data visualisations (Offline bundled) -->
   <script src="chart.umd.min.js"></script>
 </head>
@@ -24,7 +24,7 @@
       <div class="header-top">
         <div class="brand-title">
           <span>🪞 时镜</span>
-          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.7.1</span>
+          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.8.0</span>
         </div>
         <div class="date-navigator">
           <button id="prevDateBtn" class="date-nav-btn" title="前一天">◀</button>
@@ -34,6 +34,7 @@
         </div>
       </div>
       <div id="ganzhiBar" class="ganzhi-subbar" title="点击可快速切换历法模式（双历合璧 / 纯干支 / 纯公历）"></div>
+      <div id="pinMottoBar" class="pin-motto-bar theme-amber empty" title="点击编辑长期常驻自省 / 鞭策语（仅存本地与私有云）"></div>
     </header>
 
     <!-- TAB 1: 时间流 (Timeline) -->
@@ -529,7 +530,12 @@
           </div>
         </div>
         <div class="analytics-card-body">
-          <div class="chart-toolbar-row">
+          <div class="chart-toolbar-row" style="justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+            <div class="chart-days-seg" id="sleepScaleGroup" title="切换左侧时间刻度精度">
+              <button type="button" class="chart-day-btn active" data-scale="auto">🔍 自动</button>
+              <button type="button" class="chart-day-btn" data-scale="1h">1h</button>
+              <button type="button" class="chart-day-btn" data-scale="30m">30m</button>
+            </div>
             <div class="chart-days-seg" id="sleepDaysGroup">
               <button type="button" class="chart-day-btn" data-days="3">3天</button>
               <button type="button" class="chart-day-btn active" data-days="7">7天</button>
@@ -538,7 +544,7 @@
             </div>
           </div>
           <div class="chart-series-pills" id="sleepSeriesPills"></div>
-          <div style="height: 230px; position: relative; margin-top: 8px;">
+          <div id="sleepChartContainer" style="height: 230px; position: relative; margin-top: 8px; transition: height 0.25s ease;">
             <canvas id="trendSleepChart"></canvas>
           </div>
         </div>
@@ -713,7 +719,7 @@
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: #F1F5F9; padding: 10px 12px; border-radius: var(--radius-md);">
           <div>
-            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.7.1 (干支微条防误隐藏补丁版)</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.8.0 (睡眠跨天重构 × 全局常驻鞭策条版)</div>
             <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261130 · 补全心理冥想 11-28 起始基准日，基准日期徽章独立成行左对齐，告别左右错位</div>
           </div>
           <button id="btnOpenChangelog" class="gap-add-btn" style="padding: 6px 14px;">
@@ -945,12 +951,28 @@
         </div>
 
             <div class="changelog-timeline">
-    <!-- v2.7.1 Current -->
+    <!-- v2.8.0 Current -->
     <div class="changelog-card current">
       <div class="changelog-header">
         <div class="changelog-version">
+          <span>v2.8.0</span>
+          <span class="brand-badge" style="font-size: 0.65rem;">睡眠跨天重构 × 全局常驻鞭策条版</span>
+        </div>
+        <span class="changelog-date">2026-12-03</span>
+      </div>
+      <ul class="changelog-list">
+        <li><b>😴 睡眠时长按「昨夜今晨完整夜晚」统计</b>：自动合并昨晚 19:00 后入睡段与今早 13:00 前醒来段，彻底解决 0 点切割导致睡眠时长被腰斩的问题。</li>
+        <li><b>🔍 睡眠时间轴刻度精度自由切换</b>：新增 <code>自动 / 1h / 30m</code> 切换胶囊，点选精细刻度自动拉高画布，差 15 分钟也能一眼看清。</li>
+        <li><b>📌 全局常驻「长期自省 / 鞭策置顶条」</b>：吸顶悬停于所有页面最上方，随时可见；支持自由编写、切换底色、清空隐藏，数据仅存本地与私有云桥，绝不上传 Git。</li>
+      </ul>
+    </div>
+
+    <!-- v2.7.1 Previous -->
+    <div class="changelog-card">
+      <div class="changelog-header">
+        <div class="changelog-version">
           <span>v2.7.1</span>
-          <span class="brand-badge" style="font-size: 0.65rem;">干支微条防误隐藏补丁版</span>
+          <span class="future-badge" style="background: #E2E8F0; color: #64748B;">历史版本</span>
         </div>
         <span class="changelog-date">2026-12-01</span>
       </div>
@@ -1763,8 +1785,42 @@
       </div>
     </div>
 
+    <!-- 📌 全局常驻鞭策/自省条编辑弹窗 (V2.8.0 · 纯本地与私有云) -->
+    <div id="pinMottoModal" class="modal-overlay">
+      <div class="bottom-sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <span class="sheet-title">📌 编辑长期常驻自省 / 鞭策语</span>
+          <button id="pinMottoModalCloseBtn" class="sheet-close-btn">✕</button>
+        </div>
+        <div style="padding-bottom: 24px; display: flex; flex-direction: column; gap: 12px;">
+          <p style="font-size: 0.76rem; color: var(--text-muted); line-height: 1.5;">
+            写下长期提醒自己的核心戒律、方向或鞭策语。它会常驻吸顶在所有页面最上方，仅保存在本地与你的私有谷歌云桥，绝不进入公开代码库。
+          </p>
+          <textarea id="inputPinMotto" class="text-input" rows="3" placeholder="输入长期鞭策自己的话（支持多行，留空保存即可隐藏）..." style="resize: vertical; line-height: 1.55;"></textarea>
+          <div>
+            <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 6px;">🎨 置顶条氛围底色：</label>
+            <div class="analytics-seg-group" id="pinMottoThemeGroup" style="grid-template-columns: repeat(4, 1fr);">
+              <button type="button" class="analytics-seg-btn active" data-theme="amber">☀️ 琥珀</button>
+              <button type="button" class="analytics-seg-btn" data-theme="rose">🔥 警醒</button>
+              <button type="button" class="analytics-seg-btn" data-theme="indigo">🌌 靛蓝</button>
+              <button type="button" class="analytics-seg-btn" data-theme="emerald">🌿 清心</button>
+            </div>
+          </div>
+          <div style="display: flex; gap: 10px; margin-top: 4px;">
+            <button type="button" id="btnClearPinMotto" class="btn-danger-outline" style="padding: 10px 14px; border: 1.5px solid #EF4444; color: #EF4444; background: #FEF2F2; border-radius: var(--radius-md); font-weight: 700; cursor: pointer; font-size: 0.84rem;">
+              🗑️ 清空
+            </button>
+            <button type="button" id="btnSavePinMotto" class="btn-primary" style="flex: 2; margin-top: 0;">
+              ✓ 保存并常驻置顶
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 
-  <script src="app.js?v=2.7.1"></script>
+  <script src="app.js?v=2.8.0"></script>
 </body>
 </html>

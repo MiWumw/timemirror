@@ -2034,6 +2034,105 @@ function updateDateHeader() {
   const chk = document.getElementById('chkExportGanzhi');
   if (chk) chk.checked = GanZhiCalendar.getExportEnabled();
   bindGanZhiControlsOnce();
+  renderPinMottoBar();
+}
+
+// ==========================================
+// 📌 V2.8.0 全局常驻长期自省 / 鞭策置顶条 (PinMottoManager)
+// ==========================================
+const PinMottoManager = {
+  getData() {
+    const raw = StorageAdapter.load('pin_motto', null);
+    if (!raw || typeof raw !== 'object') return { text: '', theme: 'amber', updatedAt: '' };
+    return {
+      text: raw.text || '',
+      theme: raw.theme || 'amber',
+      updatedAt: raw.updatedAt || ''
+    };
+  },
+  saveData(obj) {
+    StorageAdapter.save('pin_motto', {
+      text: (obj.text || '').trim(),
+      theme: obj.theme || 'amber',
+      updatedAt: new Date().toISOString()
+    });
+  }
+};
+
+let pinMottoThemeDraft = 'amber';
+function renderPinMottoBar() {
+  const bar = document.getElementById('pinMottoBar');
+  if (!bar) return;
+  if (!bar.dataset.bound) {
+    bar.dataset.bound = '1';
+    bar.addEventListener('click', openPinMottoModal);
+  }
+  const data = PinMottoManager.getData();
+  bar.className = `pin-motto-bar theme-${data.theme || 'amber'}${data.text ? '' : ' empty'}`;
+  if (data.text) {
+    bar.innerHTML = `<span class="pin-motto-icon">📌</span><span class="pin-motto-text">${escapeHtml(data.text).replace(/\n/g, '<br>')}</span><span class="pin-motto-edit">✏️</span>`;
+  } else {
+    bar.innerHTML = `<span class="pin-motto-icon">📌</span><span class="pin-motto-placeholder">点击添加长期置顶自省 / 鞭策语（仅存本地与私有云，不上 Git）</span>`;
+  }
+}
+
+function openPinMottoModal() {
+  bindPinMottoModalOnce();
+  const modal = document.getElementById('pinMottoModal');
+  const inp = document.getElementById('inputPinMotto');
+  if (!modal) return;
+  const data = PinMottoManager.getData();
+  pinMottoThemeDraft = data.theme || 'amber';
+  if (inp) inp.value = data.text || '';
+  document.querySelectorAll('#pinMottoThemeGroup .analytics-seg-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.theme === pinMottoThemeDraft);
+  });
+  modal.classList.add('open');
+}
+
+function closePinMottoModal() {
+  const modal = document.getElementById('pinMottoModal');
+  if (modal) modal.classList.remove('open');
+}
+
+function bindPinMottoModalOnce() {
+  const modal = document.getElementById('pinMottoModal');
+  if (!modal || modal.dataset.bound) return;
+  modal.dataset.bound = '1';
+
+  const closeBtn = document.getElementById('pinMottoModalCloseBtn');
+  if (closeBtn) closeBtn.addEventListener('click', closePinMottoModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closePinMottoModal(); });
+
+  document.querySelectorAll('#pinMottoThemeGroup .analytics-seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      pinMottoThemeDraft = btn.dataset.theme || 'amber';
+      document.querySelectorAll('#pinMottoThemeGroup .analytics-seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.theme === pinMottoThemeDraft);
+      });
+    });
+  });
+
+  const saveBtn = document.getElementById('btnSavePinMotto');
+  if (saveBtn) {
+    saveBtn.addEventListener('click', () => {
+      const txt = (document.getElementById('inputPinMotto')?.value || '').trim();
+      PinMottoManager.saveData({ text: txt, theme: pinMottoThemeDraft });
+      closePinMottoModal();
+      renderPinMottoBar();
+      showToast(txt ? '📌 已更新常驻置顶鞭策语！' : '已清空置顶鞭策语');
+    });
+  }
+
+  const clearBtn = document.getElementById('btnClearPinMotto');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      PinMottoManager.saveData({ text: '', theme: pinMottoThemeDraft });
+      closePinMottoModal();
+      renderPinMottoBar();
+      showToast('已清空置顶鞭策语');
+    });
+  }
 }
 
 function bindGanZhiControlsOnce() {
@@ -5225,6 +5324,7 @@ if (typeof window._analyticsState === 'undefined') {
     dailyChartMode: 'stacked',
     collapsedCards: {},
     sleepDays: 7,
+    sleepScale: 'auto',
     sleepSeries: { bedtime: true, wake: true, duration: true },
     wellbeingDays: 7,
     wellbeingSeries: { energy: true, stress: true, posture: true },
@@ -5377,6 +5477,17 @@ function bindAnalyticsControlsOnce() {
   bindDaysGroup('sleepDaysGroup', 'sleepDays', () => renderSleepRhythmChart());
   bindDaysGroup('wellbeingDaysGroup', 'wellbeingDays', () => renderWellbeingScoreChart());
   bindDaysGroup('multiCatDaysGroup', 'multiCatDays', () => renderMultiCatTrendChart());
+
+  const sleepScaleGrp = document.getElementById('sleepScaleGroup');
+  if (sleepScaleGrp && !sleepScaleGrp.dataset.bound) {
+    sleepScaleGrp.dataset.bound = '1';
+    sleepScaleGrp.querySelectorAll('.chart-day-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        window._analyticsState.sleepScale = btn.dataset.scale || 'auto';
+        renderSleepRhythmChart();
+      });
+    });
+  }
 }
 
 function renderCategoryRanking(dateList, excludeSleep) {
@@ -5751,6 +5862,13 @@ function renderSleepRhythmChart() {
   document.querySelectorAll('#sleepDaysGroup .chart-day-btn').forEach(b => {
     b.classList.toggle('active', parseInt(b.dataset.days, 10) === st.sleepDays);
   });
+  document.querySelectorAll('#sleepScaleGroup .chart-day-btn').forEach(b => {
+    b.classList.toggle('active', (b.dataset.scale || 'auto') === (st.sleepScale || 'auto'));
+  });
+  const sleepBox = document.getElementById('sleepChartContainer');
+  if (sleepBox) {
+    sleepBox.style.height = st.sleepScale === '30m' ? '420px' : (st.sleepScale === '1h' ? '320px' : '230px');
+  }
 
   const seriesMeta = [
     { key: 'bedtime', label: '🌙 入睡时刻', color: '#6366F1' },
@@ -5816,8 +5934,10 @@ function renderSleepRhythmChart() {
       }
     }
 
+    // 完整昨夜今晨夜间睡眠时长：昨晚 >=19:00 入睡段 + 今早 <=13:00 醒来段（不被 0 点腰斩）
     let totalSleepMin = 0;
-    todaySleeps.forEach(r => { totalSleepMin += getDurationMinutes(r.start, r.end); });
+    prevEve.forEach(r => { totalSleepMin += getDurationMinutes(r.start, r.end); });
+    morningSleeps.forEach(r => { totalSleepMin += getDurationMinutes(r.start, r.end); });
 
     bedData.push(bedHour);
     wakeData.push(wakeHour);
@@ -5867,7 +5987,11 @@ function renderSleepRhythmChart() {
           type: 'linear', position: 'left',
           display: st.sleepSeries.bedtime || st.sleepSeries.wake,
           grid: { color: 'rgba(148,163,184,0.14)', borderDash: [4, 4] }, border: { display: false },
-          ticks: { font: { size: 9 }, callback: (v) => formatClockHourDecimal(v) }
+          ticks: {
+            font: { size: 9 },
+            stepSize: st.sleepScale === '30m' ? 0.5 : (st.sleepScale === '1h' ? 1 : undefined),
+            callback: (v) => formatClockHourDecimal(v)
+          }
         },
         yDur: {
           type: 'linear', position: 'right', min: 0, max: 12,
@@ -6168,7 +6292,8 @@ function exportData() {
     weights: state.weights,
     reflections: state.reflections,
     habits: state.habits,
-    bodyState: state.bodyState
+    bodyState: state.bodyState,
+    pinMotto: PinMottoManager.getData()
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -6194,6 +6319,7 @@ function importData(e) {
       if (data.categories) state.categories = data.categories;
       if (data.habits) state.habits = data.habits;
       if (data.bodyState) state.bodyState = data.bodyState;
+      if (data.pinMotto) StorageAdapter.save('pin_motto', data.pinMotto);
       saveRecords();
       savePlans();
       saveWeeklyPlans();
@@ -6984,7 +7110,10 @@ const StateMerger = {
       winnerTrials: this.mergeWinnerTrials(localState.winnerTrials, cloudState.winnerTrials),
       habitsConfig: cloudState.habitsConfig || localState.habitsConfig,
       learningCursors: this.mergeLearningCursors(localState.learningCursors, cloudState.learningCursors),
-      lifeProgress: this.mergeLifeProgress(localState.lifeProgress, cloudState.lifeProgress)
+      lifeProgress: this.mergeLifeProgress(localState.lifeProgress, cloudState.lifeProgress),
+      pinMotto: (localState.pinMotto && cloudState.pinMotto)
+        ? ((localState.pinMotto.updatedAt || '') >= (cloudState.pinMotto.updatedAt || '') ? localState.pinMotto : cloudState.pinMotto)
+        : (localState.pinMotto || cloudState.pinMotto)
     };
   }
 };
@@ -7032,7 +7161,8 @@ const CloudSyncAdapter = {
           winnerTrials: WinnerTrialManager.getData(),
           habitsConfig: HabitManager.getConfig(),
           learningCursors: LearningCursorManager.getData(),
-          lifeProgress: LifeProgressManager.getData()
+          lifeProgress: LifeProgressManager.getData(),
+          pinMotto: PinMottoManager.getData()
         };
         merged = StateMerger.mergeAll(localState, data.state);
         // 自动净化本地可能混入的系统示例假数据 (s1~s11)
@@ -7063,6 +7193,7 @@ const CloudSyncAdapter = {
         if (merged.habitsConfig) StorageAdapter.save('habits_config', merged.habitsConfig);
         if (merged.learningCursors) StorageAdapter.save('learning_cursors', merged.learningCursors);
         if (merged.lifeProgress) StorageAdapter.save('life_progress', merged.lifeProgress);
+        if (merged.pinMotto) { StorageAdapter.save('pin_motto', merged.pinMotto); renderPinMottoBar(); }
       }
 
       // ❄️ 暂时冷冻云端《今日计划》自动拉取注入功能，保留代码备未来开启
@@ -7144,7 +7275,8 @@ const CloudSyncAdapter = {
       winnerTrials: WinnerTrialManager.getData(),
       habitsConfig: HabitManager.getConfig(),
       learningCursors: LearningCursorManager.getData(),
-      lifeProgress: LifeProgressManager.getData()
+      lifeProgress: LifeProgressManager.getData(),
+      pinMotto: PinMottoManager.getData()
     };
 
     // 推送前与云端并集 (带 4 秒超时熔断保护，防止 VPN 慢速代理下双重串行等待导致卡顿半分钟)

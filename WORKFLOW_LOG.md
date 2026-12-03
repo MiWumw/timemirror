@@ -6,6 +6,12 @@
 
 ---
 
+## [2026-12-03 20:08] 任务：v2.8.0 睡眠跨天完整统计 + 刻度精度切换 + 全局常驻鞭策置顶条
+- **决策来源**：用户反馈睡眠曲线被 0 点切割、时间轴不够细需可调、且需在全局吸顶位置增设完全私密可自由编辑的常驻鞭策条
+- **改动文件**：`index.html`、`app.js`（`renderSleepRhythmChart` 跨天合并与 `sleepScale` 切换、`PinMottoManager` 与云桥合并）、`style.css`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`（按 SemVer 升至 `v2.8.0`）。
+
+---
+
 ## [2026-12-01 17:57] 任务：v2.7.1 修复点击顶部干支微条误切至纯公历隐藏的问题
 - **决策来源**：用户反馈点击顶部干支微条几下后微条消失且不知如何点回
 - **改动文件**：`app.js`（顶部微条点击改为仅在 `dual` 与 `ganzhi` 间切换）、`index.html`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`（同步升至 `v2.7.1`）。
