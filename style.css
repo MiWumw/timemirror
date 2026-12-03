@@ -3933,21 +3933,26 @@ body {
   cursor: pointer;
 }
 
-/* ☯️ V2.7.0 顶部天时干支微条 & 时间块弹窗子午流注提示 */
+/* ☯️ V2.7.0 ~ V2.8.1 非吸顶首屏信息条：轻量化干支副标题 & 常驻鞭策条 */
+.top-context-strip {
+  padding: 8px 14px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .ganzhi-subbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
   flex-wrap: wrap;
-  margin-top: 6px;
-  padding: 4px 10px;
-  background: linear-gradient(90deg, #FEFCE8 0%, #EEF2FF 100%);
-  border: 1px solid #E2E8F0;
-  border-radius: 99px;
-  font-size: 0.7rem;
+  padding: 2px 4px;
+  background: transparent;
+  border: none;
+  font-size: 0.72rem;
   font-weight: 600;
-  color: #334155;
+  color: #64748B;
   cursor: pointer;
   user-select: none;
 }
@@ -3985,7 +3990,6 @@ body {
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  margin-top: 6px;
   padding: 6px 10px;
   border-radius: 10px;
   font-size: 0.76rem;

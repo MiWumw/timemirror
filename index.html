@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=2.8.0">
+  <link rel="stylesheet" href="style.css?v=2.8.1">
   <!-- Chart.js for smooth interactive data visualisations (Offline bundled) -->
   <script src="chart.umd.min.js"></script>
 </head>
@@ -24,7 +24,7 @@
       <div class="header-top">
         <div class="brand-title">
           <span>🪞 时镜</span>
-          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.8.0</span>
+          <span id="versionBadge" class="brand-badge clickable" title="点击查看版本与更新日志">v2.8.1</span>
         </div>
         <div class="date-navigator">
           <button id="prevDateBtn" class="date-nav-btn" title="前一天">◀</button>
@@ -33,9 +33,13 @@
           <button id="todayBtn" class="date-nav-btn" title="回到今天" style="font-size: 0.72rem; font-weight: 700; color: var(--primary);">今</button>
         </div>
       </div>
-      <div id="ganzhiBar" class="ganzhi-subbar" title="点击可快速切换历法模式（双历合璧 / 纯干支 / 纯公历）"></div>
-      <div id="pinMottoBar" class="pin-motto-bar theme-amber empty" title="点击编辑长期常驻自省 / 鞭策语（仅存本地与私有云）"></div>
     </header>
+
+    <!-- 轻量化非吸顶首屏信息条：干支副标题 + 常驻鞭策语（切任何页签首屏可见，向下滑动自然滚走不压屏） -->
+    <div class="top-context-strip">
+      <div id="ganzhiBar" class="ganzhi-subbar" title="点击可快速切换历法模式（双历合璧 / 纯干支）"></div>
+      <div id="pinMottoBar" class="pin-motto-bar theme-amber empty" title="点击编辑长期常驻自省 / 鞭策语（仅存本地与私有云）"></div>
+    </div>
 
     <!-- TAB 1: 时间流 (Timeline) -->
     <main id="tab-timeline" class="tab-pane tab-content">
@@ -719,7 +723,7 @@
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: #F1F5F9; padding: 10px 12px; border-radius: var(--radius-md);">
           <div>
-            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.8.0 (睡眠跨天重构 × 全局常驻鞭策条版)</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text-main);">当前版本：v2.8.1 (顶部减压瘦身补丁版)</div>
             <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Build 20261130 · 补全心理冥想 11-28 起始基准日，基准日期徽章独立成行左对齐，告别左右错位</div>
           </div>
           <button id="btnOpenChangelog" class="gap-add-btn" style="padding: 6px 14px;">
@@ -951,12 +955,26 @@
         </div>
 
             <div class="changelog-timeline">
-    <!-- v2.8.0 Current -->
+    <!-- v2.8.1 Current -->
     <div class="changelog-card current">
       <div class="changelog-header">
         <div class="changelog-version">
+          <span>v2.8.1</span>
+          <span class="brand-badge" style="font-size: 0.65rem;">顶部减压瘦身补丁版</span>
+        </div>
+        <span class="changelog-date">2026-12-03</span>
+      </div>
+      <ul class="changelog-list">
+        <li><b>🍃 顶部吸顶栏极简瘦身</b>：吸顶栏恢复为单行「时镜 + 日期导航」，将干支天时微条（去边框轻量化副标题）与长期鞭策条移至内容区最上方，首屏抬头必见、向下滑动自然滚走，彻底消除压屏感。</li>
+      </ul>
+    </div>
+
+    <!-- v2.8.0 Previous -->
+    <div class="changelog-card">
+      <div class="changelog-header">
+        <div class="changelog-version">
           <span>v2.8.0</span>
-          <span class="brand-badge" style="font-size: 0.65rem;">睡眠跨天重构 × 全局常驻鞭策条版</span>
+          <span class="future-badge" style="background: #E2E8F0; color: #64748B;">历史版本</span>
         </div>
         <span class="changelog-date">2026-12-03</span>
       </div>
@@ -1821,6 +1839,6 @@
 
   </div>
 
-  <script src="app.js?v=2.8.0"></script>
+  <script src="app.js?v=2.8.1"></script>
 </body>
 </html>

@@ -6,6 +6,12 @@
 
 ---
 
+## [2026-12-03 20:28] 任务：v2.8.1 顶部吸顶栏减压瘦身（方案一落地）
+- **决策来源**：用户反馈顶部吸顶栏叠放三层信息压迫感过强，拍板采用方案一（吸顶只留单行日期栏，干支去边框轻量化并与鞭策条移至内容顶部随滚动自然移出）
+- **改动文件**：`index.html`、`style.css`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`（按 SemVer 升至 `v2.8.1`）。
+
+---
+
 ## [2026-12-03 20:08] 任务：v2.8.0 睡眠跨天完整统计 + 刻度精度切换 + 全局常驻鞭策置顶条
 - **决策来源**：用户反馈睡眠曲线被 0 点切割、时间轴不够细需可调、且需在全局吸顶位置增设完全私密可自由编辑的常驻鞭策条
 - **改动文件**：`index.html`、`app.js`（`renderSleepRhythmChart` 跨天合并与 `sleepScale` 切换、`PinMottoManager` 与云桥合并）、`style.css`、`sw.js`、`CHANGELOG.md`、`WORKFLOW_LOG.md`、`CONTEXT_HUB.md`（按 SemVer 升至 `v2.8.0`）。

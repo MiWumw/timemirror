@@ -1,10 +1,10 @@
 // Service Worker for TimeMirror - Network First Strategy
-const CACHE_NAME = 'timemirror-v280-sleep-crossday-pin-motto';
+const CACHE_NAME = 'timemirror-v281-slim-header-strip';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=2.8.0',
-  './app.js?v=2.8.0',
+  './style.css?v=2.8.1',
+  './app.js?v=2.8.1',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
